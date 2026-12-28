@@ -149,7 +149,7 @@ Sign in once with `npx cf auth login`.
 
 5. **Photos.** Run `npm run -s media:upload > .cloudflare/media.sql`, then `npx cf d1 raw <DATABASE_ID> --sql="$(cat .cloudflare/media.sql)"` (see Photos).
 
-6. **Domain.** Add `goldenbukhara.nz` to Cloudflare (its nameservers move to Cloudflare). In **Workers & Pages › goldenbukhara › Settings › Domains & Routes**, add the custom domain `goldenbukhara.nz`. For `www`, add a proxied DNS record for `www` and a Redirect Rule (the "Redirect from WWW to root" template) that sends `www.goldenbukhara.nz/*` to `https://goldenbukhara.nz/${1}` with status 301.
+6. **Domain.** The domain must be in the same Cloudflare account. `cf deploy` connects `goldenbukhara.nz` itself (`domains` in `cloudflare.config.ts`) and turns the `*.workers.dev` address off. For `www`, add a proxied DNS record for `www` and a Redirect Rule (the "Redirect from WWW to root" template) that sends `www.goldenbukhara.nz/*` to `https://goldenbukhara.nz/${1}` with status 301. Then turn on **SSL/TLS › Edge Certificates › Always Use HTTPS**: admin sign-in is refused over plain `http`.
 
    The 60-second page cache (Home and the order page) works only on the custom domain, not on `*.workers.dev`. An admin save clears it in the Cloudflare location that served the save, so the change shows at once there (browsers never keep their own copy). Visitors served by other Cloudflare locations see it within a minute. A deploy starts a fresh cache.
 
