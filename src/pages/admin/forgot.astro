@@ -1,0 +1,49 @@
+---
+import { env } from 'cloudflare:workers';
+import { getDb } from '../../db/client';
+import Admin from '../../layouts/Admin.astro';
+import { normaliseEmail } from '../../server/auth/login';
+import { requestPasswordReset } from '../../server/auth/reset';
+import { createEmailSender, passwordResetEmail } from '../../server/notify/email';
+import { hashIp } from '../../server/security/ipHash';
+import { allowRequest } from '../../server/security/rateLimit';
+
+export const prerender = false;
+
+const RESET_REQUESTS_PER_HOUR = 5;
+let sent = false;
+if (Astro.request.method === 'POST') {
+	const form = await Astro.request.formData();
+	const email = normaliseEmail(String(form.get('email') ?? '').slice(0, 254));
+	const now = new Date();
+	const ipHash = await hashIp(Astro.request.headers.get('CF-Connecting-IP') ?? '', env.IP_HASH_SALT);
+	if (email && (await allowRequest(env.DB, 'reset', ipHash, RESET_REQUESTS_PER_HOUR, 3600, now))) {
+		const sender = createEmailSender(env);
+		// After the response, so the page takes the same time whether or not the account exists.
+		Astro.locals.cfContext.waitUntil(
+			requestPasswordReset(getDb(env), email, now, (link) => sender.send({ to: email, ...passwordResetEmail(link) }), env.SITE_URL).catch((e: unknown) =>
+				console.error('Password reset email failed', e),
+			),
+		);
+	}
+	sent = true;
+}
+---
+<Admin title="Forgot password" bare>
+<div class="gba-narrow">
+<h1>Forgot password</h1>
+<div class="gba-card">
+{sent ? (
+<p class="gba-ok" role="status">If that email belongs to the admin account, we have sent a link to set a new password. The link works once, for 30 minutes.</p>
+<p style="margin:0"><a href="/admin/login">Back to sign in</a></p>
+) : (
+<form method="post" novalidate>
+<p style="margin:0 0 16px">Enter the admin email. We will send a link to set a new password.</p>
+<div class="gba-field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="username" required /></div>
+<button type="submit" class="gba-btn">Send link</button>
+<p style="margin:18px 0 0"><a href="/admin/login">Back to sign in</a></p>
+</form>
+)}
+</div>
+</div>
+</Admin>

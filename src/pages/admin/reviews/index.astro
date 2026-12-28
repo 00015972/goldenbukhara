@@ -1,0 +1,91 @@
+---
+import { env } from 'cloudflare:workers';
+import { getDb } from '../../../db/client';
+import Admin from '../../../layouts/Admin.astro';
+import { applyReviewAction, REVIEW_TABS, type ReviewActionResult } from '../../../server/admin/reviewActions';
+import { SAVED } from '../../../server/admin/settingsForms';
+import { formatNzDay } from '../../../lib/orderCopy';
+import { listReviews, type ReviewStatus } from '../../../server/repos/reviews';
+
+export const prerender = false;
+
+const db = getDb(env);
+const csrf = Astro.locals.admin?.csrf ?? '';
+const tabParam = Astro.url.searchParams.get('tab');
+const tab: ReviewStatus = REVIEW_TABS.find((t) => t.status === tabParam)?.status ?? 'pending';
+let result: ReviewActionResult | null = null;
+
+if (Astro.request.method === 'POST') {
+	result = await applyReviewAction(db, await Astro.request.formData());
+	if (result.kind === 'saved') return Astro.redirect(`/admin/reviews?tab=${tab}&saved=1`, 303);
+	if (result.kind === 'invalid') Astro.response.status = 400;
+}
+
+const all = await listReviews(db);
+const shown = all.filter((r) => r.status === tab);
+const counts = Object.fromEntries(REVIEW_TABS.map((t) => [t.status, all.filter((r) => r.status === t.status).length]));
+const invalid = result?.kind === 'invalid' ? result : null;
+const confirm = result?.kind === 'confirm-delete' ? result.review : null;
+const saved = Astro.url.searchParams.get('saved') === '1';
+const nzDate = (iso: string) => formatNzDay(new Intl.DateTimeFormat('en-CA', { timeZone: 'Pacific/Auckland' }).format(new Date(iso)));
+---
+<Admin title="Reviews">
+<div class="gba-order-head" style="justify-content:space-between;margin-bottom:12px">
+<h1 style="margin:0">Reviews</h1>
+<a href="/admin/reviews/new" class="gba-btn">Add review</a>
+</div>
+{saved && <p class="gba-ok" role="status">{SAVED}</p>}
+{invalid && <p class="gba-error" role="alert">{Object.values(invalid.errors).join(' ')}</p>}
+<nav class="gba-tabs" aria-label="Review status">
+{REVIEW_TABS.map((t) => <a href={`/admin/reviews?tab=${t.status}`} aria-current={t.status === tab ? 'page' : undefined}>{t.label} ({counts[t.status]})</a>)}
+</nav>
+
+{confirm && (
+<form method="post" class="gba-card" style="margin:16px 0;border:2px solid #B3302A">
+<input type="hidden" name="_csrf" value={csrf} />
+<input type="hidden" name="_action" value="delete" />
+<input type="hidden" name="id" value={String(confirm.id)} />
+<input type="hidden" name="confirm" value="yes" />
+<p style="margin:0 0 14px;font-weight:700">Delete the review by {confirm.authorName}? This cannot be undone. To take it off the site but keep it, use Hide.</p>
+<button type="submit" class="gba-btn">Yes, delete it</button> <a href={`/admin/reviews?tab=${tab}`} class="gba-btn secondary">Keep it</a>
+</form>
+)}
+
+{shown.length === 0 ? (
+<p class="gba-card" style="margin-top:16px">{tab === 'pending' ? 'No reviews are waiting.' : `No ${tab} reviews.`}</p>
+) : (
+<ul class="gba-rows" style="margin-top:16px">
+{shown.map((r) => {
+	const typed = invalid?.id === r.id ? invalid.values : null;
+	const errId = (k: string) => (invalid?.id === r.id && invalid.errors[k] ? `err-${k}-${r.id}` : undefined);
+	return (
+<li class="gba-card gba-review">
+<p style="margin:0 0 8px;white-space:pre-line">{r.body}</p>
+<p class="gba-hint" style="margin:0">— {r.authorName}{r.context ? `, ${r.context}` : ''} · {r.source === 'owner' ? 'added by you' : 'from the website'} · {nzDate(r.createdAt)}</p>
+<div class="gba-row-actions" style="margin-top:12px">
+{r.status !== 'approved' && (
+<form method="post"><input type="hidden" name="_csrf" value={csrf} /><input type="hidden" name="id" value={String(r.id)} /><button type="submit" name="_action" value="approve" class="gba-btn">Approve</button></form>
+)}
+{r.status !== 'hidden' && (
+<form method="post"><input type="hidden" name="_csrf" value={csrf} /><input type="hidden" name="id" value={String(r.id)} /><button type="submit" name="_action" value="hide" class="gba-btn secondary">Hide</button></form>
+)}
+<form method="post"><input type="hidden" name="_csrf" value={csrf} /><input type="hidden" name="id" value={String(r.id)} /><button type="submit" name="_action" value="delete" class="gba-btn secondary">Delete</button></form>
+</div>
+<details class="gba-edit" open={typed ? true : undefined}>
+<summary>Fix a typo</summary>
+<form method="post" style="margin-top:12px" novalidate>
+<input type="hidden" name="_csrf" value={csrf} />
+<input type="hidden" name="_action" value="edit" />
+<input type="hidden" name="id" value={String(r.id)} />
+<div class="gba-field"><label for={`name-${r.id}`}>Name</label><input id={`name-${r.id}`} name="author_name" type="text" maxlength="80" value={typed?.author_name ?? r.authorName} aria-invalid={errId('author_name') ? 'true' : undefined} aria-describedby={errId('author_name')} />{errId('author_name') && <p id={errId('author_name')} class="gba-field-error">{invalid!.errors.author_name}</p>}</div>
+<div class="gba-field"><label for={`ctx-${r.id}`}>Dish or event (optional)</label><input id={`ctx-${r.id}`} name="context" type="text" maxlength="80" value={typed?.context ?? r.context ?? ''} aria-invalid={errId('context') ? 'true' : undefined} aria-describedby={errId('context')} />{errId('context') && <p id={errId('context')} class="gba-field-error">{invalid!.errors.context}</p>}</div>
+<div class="gba-field"><label for={`body-${r.id}`}>Review</label><textarea id={`body-${r.id}`} name="body" maxlength="600" rows="4" aria-invalid={errId('body') ? 'true' : undefined} aria-describedby={errId('body')}>{typed?.body ?? r.body}</textarea>{errId('body') && <p id={errId('body')} class="gba-field-error">{invalid!.errors.body}</p>}</div>
+<button type="submit" class="gba-btn secondary">Save text</button>
+</form>
+</details>
+</li>
+	);
+})}
+</ul>
+)}
+</Admin>

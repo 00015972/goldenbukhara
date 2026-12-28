@@ -1,0 +1,71 @@
+---
+import { env } from 'cloudflare:workers';
+import ImageInput from '../../components/admin/ImageInput.astro';
+import { getDb } from '../../db/client';
+import Admin from '../../layouts/Admin.astro';
+import { blockId, CONTENT_SECTIONS, saveContentSection, TEXT_MAX, type ContentResult } from '../../server/admin/contentBlocks';
+import { SAVED } from '../../server/admin/settingsForms';
+import { getPageBlocks } from '../../server/repos/pageBlocks';
+
+export const prerender = false;
+
+const db = getDb(env);
+const csrf = Astro.locals.admin?.csrf ?? '';
+let invalid: Extract<ContentResult, { kind: 'invalid' }> | null = null;
+let failedSection = '';
+if (Astro.request.method === 'POST') {
+	const form = await Astro.request.formData();
+	const result = await saveContentSection(db, env, form);
+	const section = String(form.get('section') ?? '');
+	if (result.kind === 'saved') return Astro.redirect(`/admin/content?saved=${section}#${section}`, 303);
+	if (result.kind === 'invalid') {
+		invalid = result;
+		failedSection = section;
+		Astro.response.status = 400;
+	}
+}
+const blocks = await getPageBlocks(db);
+const savedSection = Astro.url.searchParams.get('saved');
+---
+<Admin title="Page content">
+<h1>Page content</h1>
+<p class="gba-hint">In longer texts, a blank line starts a new paragraph. Write *word* for <em>italic</em> and **word** for <strong>bold</strong>.</p>
+<nav class="gba-tabs" aria-label="Sections">{CONTENT_SECTIONS.map((s) => <a href={`#${s.id}`}>{s.title}</a>)}</nav>
+{CONTENT_SECTIONS.map((section) => {
+	const mine = failedSection === section.id ? invalid : null;
+	const errors = mine?.errors ?? {};
+	return (
+<section id={section.id} class="gba-card gba-form" style="margin-top:20px" aria-labelledby={`${section.id}-title`}>
+<div class="gba-order-head" style="justify-content:space-between">
+<h2 id={`${section.id}-title`} style="margin:0">{section.title}</h2>
+<a href={section.siteLink} target="_blank" rel="noopener">View on site</a>
+</div>
+{savedSection === section.id && <p class="gba-ok" role="status">{SAVED}</p>}
+{mine && <p class="gba-error" role="alert">Please fix the fields marked below. Nothing in this section was saved.</p>}
+<form method="post" enctype="multipart/form-data" style="margin-top:16px" novalidate>
+<input type="hidden" name="_csrf" value={csrf} />
+<input type="hidden" name="section" value={section.id} />
+{section.blocks.map((block) => {
+	const id = blockId(block.key);
+	const error = errors[id];
+	if (block.kind === 'image') return <ImageInput label={block.label} currentKey={blocks[block.key] || null} error={error} name={`photo:${block.key}`} removeName={`remove:${block.key}`} id={id} />;
+	const value = mine ? (mine.values[block.key] ?? '') : (blocks[block.key] ?? '');
+	const a11y = error ? { 'aria-invalid': 'true' as const, 'aria-describedby': `err-${id}` } : {};
+	return (
+<div class="gba-field">
+<label for={id}>{block.label}</label>
+{block.kind === 'rich_text'
+	? <textarea id={id} name={block.key} rows="8" maxlength={TEXT_MAX.rich_text} {...a11y}>{value}</textarea>
+	: value.length > 90
+		? <textarea id={id} name={block.key} rows="3" maxlength={TEXT_MAX.text} {...a11y}>{value}</textarea>
+		: <input id={id} name={block.key} type="text" maxlength={TEXT_MAX.text} value={value} {...a11y} />}
+{error && <p id={`err-${id}`} class="gba-field-error">{error}</p>}
+</div>
+	);
+})}
+<button type="submit" class="gba-btn">Save {section.title}</button>
+</form>
+</section>
+	);
+})}
+</Admin>

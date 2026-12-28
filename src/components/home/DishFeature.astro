@@ -1,0 +1,34 @@
+---
+import { renderLimitedMarkdown } from '../../lib/markdown';
+import type { MenuItem } from '../../server/repos/catalog';
+import Photo from '../common/Photo.astro';
+import Steam from '../common/Steam.astro';
+import Price from './Price.astro';
+import { ALLERGENS_FALLBACK } from './menuText';
+
+interface Props {
+	item: MenuItem;
+	reverse: boolean;
+	steam: boolean;
+	first: boolean;
+}
+
+const { item, reverse, steam, first } = Astro.props;
+const layout = `display:flex;${reverse ? 'flex-direction:row-reverse;' : ''}flex-wrap:wrap;align-items:center;margin-top:${first ? 64 : 96}px`;
+---
+<article class="gbh-rv" style={layout}>
+<div class="gbh-zoom" style="flex:1.4 1 520px;min-width:0;height:clamp(320px,40vw,560px);border-radius:30px">
+<Photo photoKey={item.photoKey} alt={item.subtitle ? `${item.name}, ${item.subtitle}` : item.name} />
+{steam && <Steam puffs={[[30, 30, 0], [44, -22, 1.2], [58, 36, 2.4], [72, -14, 3.6]]} />}
+</div>
+<div class={reverse ? 'gbh-over-r' : 'gbh-over'} style="flex:1 1 380px;min-width:0;background:#FFF5E6;border-radius:26px;padding:clamp(24px,3vw,40px);box-shadow:0 26px 60px rgba(90,50,15,.2);box-sizing:border-box">
+<h3 style={`margin:${item.subtitle ? '0' : '0 0 16px'};font-family:'Playfair Display',serif;font-weight:800;font-size:clamp(30px,3vw,42px);line-height:1.05`}>{item.name}</h3>
+{item.subtitle && <p style="margin:6px 0 16px;font-family:'Playfair Display',serif;font-style:italic;font-weight:600;font-size:22px;color:#B3302A">{item.subtitle}</p>}
+{!item.isAvailable && <p class="gbh-soldout" style="margin:0 0 14px;display:inline-block">Sold out today</p>}
+<div class="gbh-md" style="font-size:16.5px;line-height:1.7" set:html={renderLimitedMarkdown(item.description)} />
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 20px;margin-top:22px;padding-top:18px;border-top:1px solid #EAD3AE">
+<span style="font-size:14.5px;color:#6E5646">{item.allergens ?? ALLERGENS_FALLBACK}</span>
+<Price cents={item.priceCents} unitLabel={item.unitLabel} size="large" />
+</div>
+</div>
+</article>

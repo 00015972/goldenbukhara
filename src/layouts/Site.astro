@@ -1,0 +1,43 @@
+---
+import { env } from 'cloudflare:workers';
+import '../styles/site.css';
+
+interface Props {
+	title: string;
+	description: string;
+	/** Absolute or site-relative URL of the photo shown when the page is shared. */
+	image?: string | null;
+}
+
+const { title, description, image } = Astro.props;
+const site = env.SITE_URL.replace(/\/+$/, '');
+const url = site + Astro.url.pathname;
+const ogImage = image ? (image.startsWith('http') ? image : site + image) : null;
+---
+<!doctype html>
+<html lang="en-NZ">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>{title}</title>
+		<meta name="description" content={description} />
+		<link rel="canonical" href={url} />
+		<meta name="theme-color" content="#FFF5E6" />
+		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+		<link rel="preload" href="/fonts/playfair-display-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin />
+		<link rel="preload" href="/fonts/manrope-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+		<meta property="og:type" content="website" />
+		<meta property="og:site_name" content="Golden Bukhara" />
+		<meta property="og:title" content={title} />
+		<meta property="og:description" content={description} />
+		<meta property="og:url" content={url} />
+		{ogImage && <meta property="og:image" content={ogImage} />}
+		<meta name="twitter:card" content={ogImage ? 'summary_large_image' : 'summary'} />
+	</head>
+	<body>
+		<a class="gbh-skip" href="#main">Skip to content</a>
+		<div id="top-h" style="font-family:Manrope,system-ui,sans-serif;color:#2E1C14;background:#FFF5E6;min-width:0;overflow:hidden">
+			<slot />
+		</div>
+	</body>
+</html>

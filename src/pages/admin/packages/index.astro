@@ -1,0 +1,44 @@
+---
+import { env } from 'cloudflare:workers';
+import { getDb } from '../../../db/client';
+import Admin from '../../../layouts/Admin.astro';
+import { formatNzd } from '../../../lib/money';
+import { applyCatalogListAction, CATALOG_SAVED } from '../../../server/admin/catalogForms';
+import { listPackages } from '../../../server/repos/catalog';
+
+export const prerender = false;
+
+const db = getDb(env);
+const csrf = Astro.locals.admin?.csrf ?? '';
+if (Astro.request.method === 'POST') {
+	const saved = await applyCatalogListAction(db, 'packages', await Astro.request.formData());
+	return Astro.redirect(saved ? `/admin/packages?saved=${saved}` : '/admin/packages', 303);
+}
+const list = await listPackages(db);
+const saved = CATALOG_SAVED[Astro.url.searchParams.get('saved') ?? ''];
+---
+<Admin title="Packages">
+<div class="gba-order-head" style="justify-content:space-between;margin-bottom:12px">
+<h1 style="margin:0">Family packages</h1>
+<a href="/admin/packages/new" class="gba-btn">Add a package</a>
+</div>
+{saved && <p class="gba-ok" role="status">{saved}</p>}
+<ul class="gba-rows">
+{list.map((p, index) => (
+<li class="gba-card gba-row">
+<div class="gba-row-main">
+<a href={`/admin/packages/${p.id}`} class="gba-row-title">{p.name}</a>
+<span>For 3: {formatNzd(p.priceFor3Cents)} · For 5: {formatNzd(p.priceFor5Cents)}</span>
+<span class="gba-flags">{!p.isVisible && <span class="gba-status gba-status-cancelled">Hidden</span>}</span>
+</div>
+<form method="post" class="gba-row-actions">
+<input type="hidden" name="_csrf" value={csrf} />
+<input type="hidden" name="_action" value="move" />
+<input type="hidden" name="id" value={String(p.id)} />
+<button type="submit" name="direction" value="up" class="gba-btn secondary" disabled={index === 0} aria-label={`Move ${p.name} up`}>Move up</button>
+<button type="submit" name="direction" value="down" class="gba-btn secondary" disabled={index === list.length - 1} aria-label={`Move ${p.name} down`}>Move down</button>
+</form>
+</li>
+))}
+</ul>
+</Admin>

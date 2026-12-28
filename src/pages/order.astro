@@ -1,0 +1,82 @@
+---
+import { env } from 'cloudflare:workers';
+import KazanFire from '../components/common/KazanFire.astro';
+import Photo from '../components/common/Photo.astro';
+import Footer from '../components/home/Footer.astro';
+import OrderApp from '../components/order/OrderApp';
+import OrderHeader from '../components/order/OrderHeader.astro';
+import type { OrderCatalog } from '../components/order/types';
+import { getDb } from '../db/client';
+import Site from '../layouts/Site.astro';
+import { mediaUrl } from '../lib/media';
+import { earliestOrderDate } from '../lib/rules';
+import { listMenuItems, listPackages } from '../server/repos/catalog';
+import { getPageBlocks } from '../server/repos/pageBlocks';
+import { getSettings } from '../server/repos/settings';
+
+export const prerender = false;
+
+const db = getDb(env);
+const [items, packages, settings, blocks] = await Promise.all([
+	listMenuItems(db, { visibleOnly: true }),
+	listPackages(db, { visibleOnly: true }),
+	getSettings(db),
+	getPageBlocks(db),
+]);
+
+// Only what the island needs travels to the browser.
+const catalog: OrderCatalog = {
+	items: items.map((i) => ({
+		id: i.id,
+		name: i.name,
+		subtitle: i.subtitle,
+		shortDescription: i.shortDescription,
+		priceCents: i.priceCents,
+		unitLabel: i.unitLabel,
+		category: i.category,
+		photoUrl: mediaUrl(i.photoKey),
+		isAvailable: i.isAvailable,
+		isVisible: i.isVisible,
+	})),
+	packages: packages.map((p) => ({
+		id: p.id,
+		name: p.name,
+		contents: p.contents,
+		priceFor3Cents: p.priceFor3Cents,
+		priceFor5Cents: p.priceFor5Cents,
+		isVisible: p.isVisible,
+	})),
+};
+---
+<Site title="Build Your Own Order · Golden Bukhara" description="Choose Bukharian dishes or a family meal package and send your order request to Golden Bukhara in Wellington.">
+<OrderHeader logoKey={blocks['site.logo']} />
+<main id="main">
+<OrderApp
+	client:load
+	catalog={catalog}
+	settings={{
+		minOrderCents: settings.minOrderCents,
+		noticeHours: settings.noticeHours,
+		ordersPaused: settings.ordersPaused,
+		ordersPausedMessage: settings.ordersPausedMessage,
+		deliveryText: settings.deliveryText,
+		collectionText: settings.collectionText,
+	}}
+	packagesNote={blocks['order.packages_note'] ?? ''}
+	turnstileSiteKey={env.TURNSTILE_SITE_KEY}
+	minDate={earliestOrderDate(new Date(), settings.noticeHours)}
+>
+<section aria-labelledby="order-h1" style="max-width:1320px;margin:0 auto;padding:24px clamp(16px,4vw,48px) 36px;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:24px 48px">
+<div style="flex:1 1 520px;min-width:0">
+<h1 id="order-h1" style="margin:0;font-family:'Playfair Display',serif;font-weight:800;font-size:clamp(46px,5.6vw,80px);line-height:1">Build Your Own Order</h1>
+<p style="margin:18px 0 0;max-width:640px;font-size:18px;line-height:1.7;color:#5E4A3C">Choose your dishes or a family package, check your order summary, then send us your request. We confirm availability and the final price before you pay.</p>
+</div>
+<div aria-hidden="true" style="flex:0 1 300px;min-width:0;height:150px;border-radius:24px;overflow:hidden;position:relative;background:#1A120D">
+<Photo photoKey={blocks['hero.photo_kazan']} alt="" style="display:block;width:100%;height:100%;object-fit:cover;object-position:40% 50%" />
+<KazanFire variant="hero" />
+</div>
+</section>
+</OrderApp>
+</main>
+<Footer logoKey={blocks['site.logo']} />
+</Site>

@@ -1,0 +1,30 @@
+---
+import { mediaUrl } from '../../lib/media';
+import { PRIVACY_NOTE } from '../../lib/orderCopy';
+
+interface Props {
+	logoKey: string | null | undefined;
+}
+
+const logo = mediaUrl(Astro.props.logoKey);
+const year = new Date().getFullYear();
+const link = 'color:#2E1C14;text-decoration:none;padding:10px 0';
+---
+<footer style="border-top:1px solid #EAD3AE;padding:36px 0">
+<div style="max-width:1320px;margin:0 auto;padding:0 clamp(16px,4vw,48px);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 32px">
+<div style="display:flex;align-items:center;gap:12px">
+{logo && <img src={logo} alt="" style="width:52px;height:52px;border-radius:50%;object-fit:cover" />}
+<span style="font-family:'Playfair Display',serif;font-weight:800;font-size:20px">Golden Bukhara</span>
+</div>
+<nav aria-label="Footer" style="display:flex;flex-wrap:wrap;gap:4px 24px;font-weight:700">
+<a href="/#story-h" style={link}>Our Story</a>
+<a href="/#history-h" style={link}>History</a>
+<a href="/#menu-h" style={link}>Menu</a>
+<a href="/order" style={link}>Order</a>
+<a href="/review" style={link}>Leave a review</a>
+<a href="/privacy" style={link}>Privacy</a>
+</nav>
+<span style="font-size:14px;color:#6E5646">© {year} Golden Bukhara · goldenbukhara.nz</span>
+<p style="flex-basis:100%;margin:0;font-size:14px;color:#6E5646">{PRIVACY_NOTE} <a href="/privacy" style="color:#8A1F1A;font-weight:700">Read our privacy note</a>.</p>
+</div>
+</footer>

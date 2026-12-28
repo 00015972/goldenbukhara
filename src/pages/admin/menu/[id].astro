@@ -1,0 +1,66 @@
+---
+import { env } from 'cloudflare:workers';
+import ImageInput from '../../../components/admin/ImageInput.astro';
+import { getDb } from '../../../db/client';
+import Admin from '../../../layouts/Admin.astro';
+import { CATEGORIES, parseIdParam, saveMenuItemForm, UNIT_LABELS, type FieldErrors, type FormValues } from '../../../server/admin/catalogForms';
+import { listMenuItems } from '../../../server/repos/catalog';
+
+export const prerender = false;
+
+const db = getDb(env);
+const csrf = Astro.locals.admin?.csrf ?? '';
+const param = parseIdParam(Astro.params.id);
+const existing = typeof param === 'number' ? ((await listMenuItems(db)).find((i) => i.id === param) ?? null) : null;
+const found = param === 'new' || existing !== null;
+let errors: FieldErrors = {};
+let posted: FormValues | null = null;
+
+if (found && Astro.request.method === 'POST') {
+	const result = await saveMenuItemForm(db, env, existing, await Astro.request.formData());
+	if (result.kind === 'saved') return Astro.redirect('/admin/menu?saved=dish', 303);
+	errors = result.errors;
+	posted = result.values;
+	Astro.response.status = 400;
+}
+if (!found) Astro.response.status = 404;
+
+// After a failed save, show what was typed; otherwise the saved dish (or blanks for a new one).
+const v = (key: string, saved: string | null | undefined) => (posted ? (posted[key] ?? '') : (saved ?? ''));
+const on = (key: string, saved: boolean | undefined, fallback: boolean) => (posted ? posted[key] === 'on' : (saved ?? fallback));
+const err = (key: string) => (errors[key] ? { 'aria-invalid': 'true' as const, 'aria-describedby': `err-${key}` } : {});
+const title = existing ? `Edit ${existing.name}` : 'Add a dish';
+const errorCount = Object.keys(errors).length;
+---
+<Admin title={found ? title : 'Dish not found'}>
+<p style="margin:0 0 12px"><a href="/admin/menu">← Menu</a></p>
+{!found ? (
+<h1>Dish not found</h1>
+) : (
+<>
+<h1>{title}</h1>
+{errorCount > 0 && <p class="gba-error" role="alert">Please fix the {errorCount === 1 ? 'field' : `${errorCount} fields`} marked below.</p>}
+<form method="post" enctype="multipart/form-data" class="gba-card gba-form" novalidate>
+<input type="hidden" name="_csrf" value={csrf} />
+<div class="gba-field"><label for="name">Name</label><input id="name" name="name" type="text" maxlength="80" required value={v('name', existing?.name)} {...err('name')} />{errors.name && <p id="err-name" class="gba-field-error">{errors.name}</p>}</div>
+<div class="gba-field"><label for="subtitle">Subtitle (optional)</label><input id="subtitle" name="subtitle" type="text" maxlength="80" placeholder="Bukharian Plov" value={v('subtitle', existing?.subtitle)} {...err('subtitle')} />{errors.subtitle && <p id="err-subtitle" class="gba-field-error">{errors.subtitle}</p>}</div>
+<div class="gba-grid2">
+<div class="gba-field"><label for="price">Price in dollars</label><input id="price" name="price" type="text" inputmode="decimal" required value={v('price', existing ? (existing.priceCents / 100).toFixed(2) : '')} {...err('price')} />{errors.price && <p id="err-price" class="gba-field-error">{errors.price}</p>}</div>
+<div class="gba-field"><label for="unit_label">Price is</label><select id="unit_label" name="unit_label" {...err('unit_label')}>{UNIT_LABELS.map((u) => <option value={u} selected={v('unit_label', existing?.unitLabel ?? 'portion') === u}>{u === 'each' ? 'each (per piece)' : 'per portion'}</option>)}</select>{errors.unit_label && <p id="err-unit_label" class="gba-field-error">{errors.unit_label}</p>}</div>
+</div>
+<div class="gba-field"><label for="category">Menu section</label><select id="category" name="category" {...err('category')}>{CATEGORIES.map((c) => <option value={c.value} selected={v('category', existing?.category ?? 'main') === c.value}>{c.label}</option>)}</select>{errors.category && <p id="err-category" class="gba-field-error">{errors.category}</p>}</div>
+<div class="gba-field"><label for="description">Description for the menu</label><textarea id="description" name="description" maxlength="2000" rows="5" required {...err('description')}>{v('description', existing?.description)}</textarea>{errors.description && <p id="err-description" class="gba-field-error">{errors.description}</p>}</div>
+<div class="gba-field"><label for="short_description">Short description for the order page</label><textarea id="short_description" name="short_description" maxlength="300" rows="2" required {...err('short_description')}>{v('short_description', existing?.shortDescription)}</textarea>{errors.short_description && <p id="err-short_description" class="gba-field-error">{errors.short_description}</p>}</div>
+<div class="gba-field"><label for="allergens">Allergens</label><input id="allergens" name="allergens" type="text" maxlength="300" placeholder="Contains wheat/gluten and egg." aria-describedby={errors.allergens ? 'err-allergens' : 'allergens-hint'} aria-invalid={errors.allergens ? 'true' : undefined} value={v('allergens', existing?.allergens)} />{errors.allergens && <p id="err-allergens" class="gba-field-error">{errors.allergens}</p>}<p id="allergens-hint" class="gba-hint" style="margin:6px 0 0">If left empty, the site says "Please ask us about allergens."</p></div>
+<ImageInput label="Photo" currentKey={existing?.photoKey ?? null} error={errors.photo} />
+<fieldset class="gba-checks">
+<legend>On the site</legend>
+<label class="gba-check"><input type="checkbox" name="is_available" checked={on('is_available', existing?.isAvailable, true)} /> Available today (untick for "Sold out")</label>
+<label class="gba-check"><input type="checkbox" name="is_visible" checked={on('is_visible', existing?.isVisible, true)} /> Show on the site</label>
+<label class="gba-check"><input type="checkbox" name="is_vegetarian" checked={on('is_vegetarian', existing?.isVegetarian, false)} /> Vegetarian</label>
+</fieldset>
+<button type="submit" class="gba-btn">Save dish</button> <a href="/admin/menu" class="gba-btn secondary">Cancel</a>
+</form>
+</>
+)}
+</Admin>

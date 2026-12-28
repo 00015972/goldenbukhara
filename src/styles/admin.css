@@ -1,0 +1,66 @@
+/* Admin panel: the site's fonts and colours in a plain, phone-friendly layout. */
+.gba{font-family:Manrope,system-ui,sans-serif;color:#2E1C14;background:#FFF5E6;line-height:1.5}
+.gba-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px;padding:12px clamp(14px,3vw,32px);background:#2E1C14;color:#FFF5E6}
+.gba-brand{font-family:'Playfair Display',serif;font-weight:800;font-size:22px;color:#FFF5E6;text-decoration:none}
+.gba-brand span{font-family:Manrope,sans-serif;font-weight:500;font-size:14px;color:#E8D4B6}
+.gba-nav{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
+.gba-nav a,.gba-nav button{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:999px;color:#FFF5E6;text-decoration:none;font-weight:700;font-size:15px;background:none;border:0;font-family:inherit;cursor:pointer}
+.gba-nav a[aria-current="page"]{background:#F7C766;color:#2E1C14}
+.gba-nav form{margin:0}
+.gba-main{max-width:1100px;margin:0 auto;padding:28px clamp(14px,3vw,32px) 80px}
+.gba h1{margin:0 0 20px;font-family:'Playfair Display',serif;font-weight:800;font-size:clamp(28px,4vw,40px);line-height:1.1}
+.gba h2{margin:28px 0 12px;font-family:'Playfair Display',serif;font-weight:800;font-size:24px}
+.gba-card{background:#FFFFFF;border-radius:20px;padding:clamp(18px,3vw,28px);box-shadow:0 10px 30px rgba(90,50,15,.1)}
+.gba-narrow{max-width:460px;margin:0 auto}
+.gba-field{display:flex;flex-direction:column;gap:6px;margin:0 0 16px}
+.gba-field label{font-weight:700;font-size:15px}
+.gba input[type=text],.gba input[type=email],.gba input[type=password],.gba input[type=number],.gba input[type=tel],.gba input[type=date],.gba select,.gba textarea{min-height:48px;padding:0 12px;border-radius:12px;border:1.5px solid #B89A72;background:#FFFFFF;font:inherit;font-size:16px;color:#2E1C14;box-sizing:border-box;width:100%}
+.gba textarea{padding:10px 12px;min-height:96px;resize:vertical}
+.gba-btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:999px;border:0;background:#B3302A;color:#FFF5E6;font:inherit;font-weight:700;font-size:16px;text-decoration:none;cursor:pointer}
+.gba-btn.secondary{background:transparent;color:#2E1C14;border:2px solid #2E1C14}
+.gba-error{margin:0 0 16px;padding:12px 14px;border-radius:12px;background:#FFFFFF;border:2px solid #B3302A;color:#8A1F1A;font-weight:700}
+.gba-ok{margin:0 0 16px;padding:12px 14px;border-radius:12px;background:#D8EFE5;color:#1B5A47;font-weight:700}
+.gba-hint{font-size:14px;color:#6E5646}
+.gba :focus-visible{outline:3px solid #E3961B;outline-offset:2px}
+.gba-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:0 14px;align-items:end}
+.gba-filter-actions{display:flex;gap:10px;margin:0 0 16px}
+.gba-orders{list-style:none;margin:20px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.gba-order{display:flex;flex-direction:column;gap:6px}
+.gba-order-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.gba-order-number{font-family:'Playfair Display',serif;font-weight:800;font-size:22px;color:#2E1C14}
+.gba-order-name{margin:0;font-weight:700;font-size:17px}
+.gba-order-foot{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:8px 0 0;padding-top:10px;border-top:1px solid #F1E2CB}
+.gba-status{padding:3px 11px;border-radius:999px;font-size:13px;font-weight:700;background:#F1E2CB;color:#2E1C14}
+.gba-status-new{background:#B3302A;color:#FFF5E6}
+.gba-status-confirmed{background:#F7C766}
+.gba-status-paid{background:#D8EFE5;color:#1B5A47}
+.gba-status-cancelled{background:#E8E1D8;color:#5E4A3C}
+.gba-badge-alert{padding:3px 11px;border-radius:999px;font-size:13px;font-weight:700;background:#FFFFFF;color:#8A1F1A;border:2px solid #B3302A}
+.gba-detail{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+@media (max-width:700px){.gba-detail{grid-template-columns:1fr}}
+.gba-lines{list-style:none;margin:0;padding:0}
+.gba-lines li{display:grid;grid-template-columns:1fr auto auto;gap:4px 14px;padding:10px 0;border-bottom:1px solid #F1E2CB}
+.gba-h3{margin:18px 0 6px;font-size:16px}
+.gba-contact{display:flex;flex-wrap:wrap;gap:10px}
+.gba-alerts{margin:0 0 12px;padding-left:20px}
+.gba-rows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.gba-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.gba-row-main{display:flex;flex-direction:column;gap:4px;min-width:200px}
+.gba-row-title{font-weight:700;font-size:18px;color:#2E1C14}
+.gba-row-actions,.gba-row-actions form{display:flex;flex-wrap:wrap;gap:8px}
+.gba-flags{display:flex;flex-wrap:wrap;gap:6px}
+.gba-btn[disabled]{opacity:.45;cursor:not-allowed}
+.gba-form{max-width:720px}
+.gba-grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+@media (max-width:520px){.gba-grid2{grid-template-columns:1fr}}
+.gba-field-error{margin:6px 0 0;color:#8A1F1A;font-weight:700;font-size:14px}
+.gba .gba-field [aria-invalid=true]{border-color:#B3302A;border-width:2px}
+.gba-image,.gba-checks{border:1px solid #F1E2CB;border-radius:12px;padding:14px 16px;margin:0 0 16px}
+.gba-image legend,.gba-checks legend{font-weight:700;padding:0 6px}
+.gba-image-preview{display:block;width:240px;max-width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:10px;margin:0 0 12px}
+.gba-check{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:500}
+.gba-check input{width:22px;height:22px;accent-color:#B3302A}
+.gba-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}
+.gba-tabs a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid #B89A72;color:#2E1C14;text-decoration:none;font-weight:700}
+.gba-tabs a[aria-current=page]{background:#2E1C14;border-color:#2E1C14;color:#FFF5E6}
+.gba-edit summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700;color:#8A1F1A}

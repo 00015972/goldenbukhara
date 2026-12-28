@@ -1,0 +1,46 @@
+---
+import { env } from 'cloudflare:workers';
+import { getDb } from '../../db/client';
+import Admin from '../../layouts/Admin.astro';
+import { newPasswordError, PASSWORD_MIN } from '../../server/auth/passwordRules';
+import { resetPassword } from '../../server/auth/reset';
+
+export const prerender = false;
+
+let token = Astro.url.searchParams.get('token') ?? '';
+let error = '';
+let state: 'form' | 'done' | 'invalid' = token ? 'form' : 'invalid';
+if (Astro.request.method === 'POST') {
+	const form = await Astro.request.formData();
+	token = String(form.get('token') ?? '');
+	const password = String(form.get('password') ?? '');
+	error = newPasswordError(password, String(form.get('confirm') ?? '')) ?? '';
+	if (!error) state = (await resetPassword(getDb(env), token, password, new Date())) ? 'done' : 'invalid';
+	if (error) Astro.response.status = 400;
+}
+---
+<Admin title="Set a new password" bare>
+<div class="gba-narrow">
+<h1>Set a new password</h1>
+<div class="gba-card">
+{state === 'done' && (
+<p class="gba-ok" role="status">Your password has been changed. Every device was signed out.</p>
+<a class="gba-btn" href="/admin/login">Sign in</a>
+)}
+{state === 'invalid' && (
+<p class="gba-error" role="alert">This link has expired or was already used.</p>
+<a class="gba-btn" href="/admin/forgot">Ask for a new link</a>
+)}
+{state === 'form' && (
+<form method="post" novalidate>
+{error && <p class="gba-error" role="alert">{error}</p>}
+<input type="hidden" name="token" value={token} />
+<div class="gba-field"><label for="password">New password</label><input id="password" name="password" type="password" autocomplete="new-password" minlength={PASSWORD_MIN} required /></div>
+<div class="gba-field"><label for="confirm">New password again</label><input id="confirm" name="confirm" type="password" autocomplete="new-password" minlength={PASSWORD_MIN} required /></div>
+<p class="gba-hint">At least {PASSWORD_MIN} characters.</p>
+<button type="submit" class="gba-btn">Save password</button>
+</form>
+)}
+</div>
+</div>
+</Admin>

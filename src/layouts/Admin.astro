@@ -1,0 +1,48 @@
+---
+import '../styles/site.css';
+import '../styles/admin.css';
+
+interface Props {
+	title: string;
+	/** Hide the navigation on the sign-in and password pages. */
+	bare?: boolean;
+}
+
+const { title, bare = false } = Astro.props;
+const csrf = Astro.locals.admin?.csrf ?? '';
+const path = Astro.url.pathname;
+const links = [
+	['/admin/orders', 'Orders'],
+	['/admin/menu', 'Menu'],
+	['/admin/packages', 'Packages'],
+	['/admin/reviews', 'Reviews'],
+	['/admin/rules', 'Order rules'],
+	['/admin/content', 'Page content'],
+	['/admin/account', 'Account'],
+] as const;
+---
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<title>{title} · Golden Bukhara admin</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+</head>
+<body class="gba">
+<a class="gbh-skip" href="#main">Skip to content</a>
+<header class="gba-top">
+<a href={bare ? '/' : '/admin/orders'} class="gba-brand">Golden Bukhara <span>admin</span></a>
+{!bare && (
+<nav aria-label="Admin" class="gba-nav">
+{links.map(([href, label]) => <a href={href} aria-current={path.startsWith(href) ? 'page' : undefined}>{label}</a>)}
+<form method="post" action="/admin/logout"><input type="hidden" name="_csrf" value={csrf} /><button type="submit">Sign out</button></form>
+</nav>
+)}
+</header>
+<main id="main" class="gba-main">
+<slot />
+</main>
+</body>
+</html>

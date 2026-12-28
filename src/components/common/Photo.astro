@@ -1,0 +1,15 @@
+---
+import { mediaUrl } from '../../lib/media';
+
+interface Props {
+	/** R2 key; without one, a plain placeholder fills the space. */
+	photoKey: string | null | undefined;
+	alt: string;
+	style?: string;
+	loading?: 'lazy' | 'eager';
+}
+
+const { photoKey, alt, style, loading = 'lazy' } = Astro.props;
+const src = mediaUrl(photoKey);
+---
+{src ? <img src={src} alt={alt} style={style} loading={loading} decoding="async" /> : <div class="gbh-photo-empty" aria-hidden="true"></div>}

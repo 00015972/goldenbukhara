@@ -1,0 +1,37 @@
+---
+import { env } from 'cloudflare:workers';
+import Allergens from '../components/home/Allergens.astro';
+import Footer from '../components/home/Footer.astro';
+import Header from '../components/home/Header.astro';
+import Hero from '../components/home/Hero.astro';
+import History from '../components/home/History.astro';
+import Marquee from '../components/home/Marquee.astro';
+import Menu from '../components/home/Menu.astro';
+import Ordering from '../components/home/Ordering.astro';
+import Packages from '../components/home/Packages.astro';
+import Reviews from '../components/home/Reviews.astro';
+import Story from '../components/home/Story.astro';
+import { getDb } from '../db/client';
+import Site from '../layouts/Site.astro';
+import { loadHomeData } from '../server/home';
+
+export const prerender = false;
+
+const { items, packages, settings, blocks, reviews } = await loadHomeData(getDb(env));
+const tagline = blocks['hero.tagline'] ?? '';
+---
+<Site title="Golden Bukhara · Bukharian food in Wellington" description={tagline}>
+<Header logoKey={blocks['site.logo']} showReviews={reviews.length > 0} />
+<main id="main">
+<Hero tagline={tagline} blocks={blocks} />
+<Marquee names={items.map((i) => i.name)} />
+<Story blocks={blocks} />
+<History blocks={blocks} />
+<Menu items={items} blocks={blocks} />
+<Packages packages={packages} intro={blocks['packages.intro']} />
+<Reviews reviews={reviews} />
+<Ordering body={blocks['ordering.body']} highlight={blocks['ordering.highlight']} conditions={settings.orderConditions} />
+<Allergens body={blocks['allergen.body']} />
+</main>
+<Footer logoKey={blocks['site.logo']} />
+</Site>

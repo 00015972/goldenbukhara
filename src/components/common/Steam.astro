@@ -1,0 +1,9 @@
+---
+/** Steam puffs over a hot dish. Each puff: [left %, sideways drift px, delay s]. */
+interface Props {
+	puffs: [number, number, number][];
+}
+
+const { puffs } = Astro.props;
+---
+<div class="gbh-steam" aria-hidden="true">{puffs.map(([left, sx, delay]) => <span style={`left:${left}%;--sx:${sx}px;animation-delay:${delay}s`}></span>)}</div>
