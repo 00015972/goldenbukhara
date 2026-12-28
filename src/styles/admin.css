@@ -43,3 +43,20 @@
 .gba-h3{margin:18px 0 6px;font-size:16px}
 .gba-contact{display:flex;flex-wrap:wrap;gap:10px}
 .gba-alerts{margin:0 0 12px;padding-left:20px}
+.gba-rows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.gba-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.gba-row-main{display:flex;flex-direction:column;gap:4px;min-width:200px}
+.gba-row-title{font-weight:700;font-size:18px;color:#2E1C14}
+.gba-row-actions,.gba-row-actions form{display:flex;flex-wrap:wrap;gap:8px}
+.gba-flags{display:flex;flex-wrap:wrap;gap:6px}
+.gba-btn[disabled]{opacity:.45;cursor:not-allowed}
+.gba-form{max-width:720px}
+.gba-grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+@media (max-width:520px){.gba-grid2{grid-template-columns:1fr}}
+.gba-field-error{margin:6px 0 0;color:#8A1F1A;font-weight:700;font-size:14px}
+.gba .gba-field [aria-invalid=true]{border-color:#B3302A;border-width:2px}
+.gba-image,.gba-checks{border:1px solid #F1E2CB;border-radius:12px;padding:14px 16px;margin:0 0 16px}
+.gba-image legend,.gba-checks legend{font-weight:700;padding:0 6px}
+.gba-image-preview{display:block;width:240px;max-width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:10px;margin:0 0 12px}
+.gba-check{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:500}
+.gba-check input{width:22px;height:22px;accent-color:#B3302A}

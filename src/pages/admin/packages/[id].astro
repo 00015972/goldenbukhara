@@ -1,0 +1,56 @@
+---
+import { env } from 'cloudflare:workers';
+import ImageInput from '../../../components/admin/ImageInput.astro';
+import { getDb } from '../../../db/client';
+import Admin from '../../../layouts/Admin.astro';
+import { parseIdParam, savePackageForm, type FieldErrors, type FormValues } from '../../../server/admin/catalogForms';
+import { listPackages } from '../../../server/repos/catalog';
+
+export const prerender = false;
+
+const db = getDb(env);
+const csrf = Astro.locals.admin?.csrf ?? '';
+const param = parseIdParam(Astro.params.id);
+const existing = typeof param === 'number' ? ((await listPackages(db)).find((p) => p.id === param) ?? null) : null;
+const found = param === 'new' || existing !== null;
+let errors: FieldErrors = {};
+let posted: FormValues | null = null;
+
+if (found && Astro.request.method === 'POST') {
+	const result = await savePackageForm(db, env, existing, await Astro.request.formData());
+	if (result.kind === 'saved') return Astro.redirect('/admin/packages?saved=package', 303);
+	errors = result.errors;
+	posted = result.values;
+	Astro.response.status = 400;
+}
+if (!found) Astro.response.status = 404;
+
+const v = (key: string, saved: string | null | undefined) => (posted ? (posted[key] ?? '') : (saved ?? ''));
+const err = (key: string) => (errors[key] ? { 'aria-invalid': 'true' as const, 'aria-describedby': `err-${key}` } : {});
+const visible = posted ? posted.is_visible === 'on' : (existing?.isVisible ?? true);
+const title = existing ? `Edit ${existing.name}` : 'Add a package';
+const errorCount = Object.keys(errors).length;
+---
+<Admin title={found ? title : 'Package not found'}>
+<p style="margin:0 0 12px"><a href="/admin/packages">← Packages</a></p>
+{!found ? (
+<h1>Package not found</h1>
+) : (
+<>
+<h1>{title}</h1>
+{errorCount > 0 && <p class="gba-error" role="alert">Please fix the {errorCount === 1 ? 'field' : `${errorCount} fields`} marked below.</p>}
+<form method="post" enctype="multipart/form-data" class="gba-card gba-form" novalidate>
+<input type="hidden" name="_csrf" value={csrf} />
+<div class="gba-field"><label for="name">Name</label><input id="name" name="name" type="text" maxlength="80" required value={v('name', existing?.name)} {...err('name')} />{errors.name && <p id="err-name" class="gba-field-error">{errors.name}</p>}</div>
+<div class="gba-field"><label for="contents">What is in it</label><textarea id="contents" name="contents" maxlength="300" rows="2" required {...err('contents')}>{v('contents', existing?.contents)}</textarea>{errors.contents && <p id="err-contents" class="gba-field-error">{errors.contents}</p>}</div>
+<div class="gba-grid2">
+<div class="gba-field"><label for="price_3">Price for 3 people</label><input id="price_3" name="price_3" type="text" inputmode="decimal" required value={v('price_3', existing ? (existing.priceFor3Cents / 100).toFixed(2) : '')} {...err('price_3')} />{errors.price_3 && <p id="err-price_3" class="gba-field-error">{errors.price_3}</p>}</div>
+<div class="gba-field"><label for="price_5">Price for 5 people</label><input id="price_5" name="price_5" type="text" inputmode="decimal" required value={v('price_5', existing ? (existing.priceFor5Cents / 100).toFixed(2) : '')} {...err('price_5')} />{errors.price_5 && <p id="err-price_5" class="gba-field-error">{errors.price_5}</p>}</div>
+</div>
+<ImageInput label="Photo" currentKey={existing?.photoKey ?? null} error={errors.photo} />
+<label class="gba-check"><input type="checkbox" name="is_visible" checked={visible} /> Show on the site</label>
+<p style="margin-top:18px"><button type="submit" class="gba-btn">Save package</button> <a href="/admin/packages" class="gba-btn secondary">Cancel</a></p>
+</form>
+</>
+)}
+</Admin>
