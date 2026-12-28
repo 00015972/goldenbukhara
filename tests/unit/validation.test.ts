@@ -31,6 +31,11 @@ describe('orderRequestSchema', () => {
 		expect(orderRequestSchema.safeParse(validDelivery).success).toBe(true);
 	});
 
+	it('trims spaces around the email, as phone keyboards and autofill add them', () => {
+		const parsed = orderRequestSchema.safeParse({ ...validDelivery, customer: { ...validDelivery.customer, email: ' aziza@example.com ' } });
+		expect(parsed.success && parsed.data.customer.email).toBe('aziza@example.com');
+	});
+
 	it('rejects an empty or too long name', () => {
 		expect(errorsFor({ ...validDelivery, customer: { ...validDelivery.customer, name: '' } })).toHaveProperty(['customer.name']);
 		expect(errorsFor({ ...validDelivery, customer: { ...validDelivery.customer, name: 'a'.repeat(81) } })).toHaveProperty([

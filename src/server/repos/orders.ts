@@ -22,6 +22,7 @@ export type OrderSummary = Pick<
 	| 'preferredTime'
 	| 'subtotalCents'
 	| 'telegramSentAt'
+	| 'customerEmailSentAt'
 	| 'alertError'
 	| 'createdAt'
 >;
@@ -128,6 +129,7 @@ export async function listOrders(db: Db, f: OrderFilter = {}): Promise<OrderSumm
 			preferredTime: orders.preferredTime,
 			subtotalCents: orders.subtotalCents,
 			telegramSentAt: orders.telegramSentAt,
+			customerEmailSentAt: orders.customerEmailSentAt,
 			alertError: orders.alertError,
 			createdAt: orders.createdAt,
 		})

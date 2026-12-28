@@ -27,3 +27,24 @@ export async function allowRequest(
 	]);
 	return inserted.meta.changes === 1;
 }
+
+/**
+ * Whether another request would still fit, without recording one. Lets a
+ * caller refuse early and record (with `allowRequest`) only the requests
+ * that pass its own checks.
+ */
+export async function underLimit(
+	db: D1Database,
+	bucket: RateBucket,
+	ipHash: string,
+	limit: number,
+	windowSeconds: number,
+	now: Date,
+): Promise<boolean> {
+	const since = new Date(now.getTime() - windowSeconds * 1000).toISOString();
+	const row = await db
+		.prepare('SELECT COUNT(*) AS n FROM rate_events WHERE bucket = ? AND ip_hash = ? AND at > ?')
+		.bind(bucket, ipHash, since)
+		.first<{ n: number }>();
+	return (row?.n ?? 0) < limit;
+}

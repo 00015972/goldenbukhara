@@ -8,7 +8,11 @@ import Home from '../../src/pages/index.astro';
 import OrderPage from '../../src/pages/order.astro';
 import Privacy from '../../src/pages/privacy.astro';
 import ReviewPage from '../../src/pages/review.astro';
-import { INLINE_SCRIPT_HASHES, purgePublicCache, securityHeaders } from '../../src/server/security/headers';
+import { csrfToken } from '../../src/server/auth/csrf';
+import { createSession } from '../../src/server/auth/session';
+import { getDb } from '../../src/db/client';
+import { createUser } from '../../src/server/repos/users';
+import { defaultCache, INLINE_SCRIPT_HASHES, purgePublicCache, securityHeaders } from '../../src/server/security/headers';
 
 const SITE = 'http://localhost:4321';
 const PRIVACY_NOTE = 'We use your details only to handle your order.';
@@ -85,9 +89,13 @@ describe('middleware headers and cache rules', () => {
 		}
 	});
 
-	it('lets public pages be cached for 60 seconds, never admin or API responses', async () => {
+	it('makes browsers check public pages every time (the Worker keeps its own copy), and never caches admin or API responses', async () => {
 		const home = (await onRequest(context('/'), async () => html())) as Response;
-		expect(home.headers.get('Cache-Control')).toBe('public, max-age=60, s-maxage=60');
+		expect(home.headers.get('Cache-Control')).toBe('no-cache');
+		const fromCache = (await onRequest(context('/'), async () => html())) as Response;
+		expect(fromCache.headers.get('Cache-Control')).toBe('no-cache');
+		const privacy = (await onRequest(context('/privacy'), async () => html())) as Response;
+		expect(privacy.headers.get('Cache-Control')).toBe('no-cache');
 		const login = (await onRequest(context('/admin/login'), async () => html())) as Response;
 		expect(login.headers.get('Cache-Control')).toBe('no-store');
 		const redirect = (await onRequest(context('/admin/orders'), async () => html())) as Response;
@@ -110,6 +118,34 @@ describe('middleware headers and cache rules', () => {
 		expect(next).toHaveBeenCalledTimes(1);
 
 		await purgePublicCache(SITE);
+		await onRequest(context('/'), next);
+		expect(next).toHaveBeenCalledTimes(2);
+	});
+
+	it('does not serve a page cached by an earlier deploy', async () => {
+		await defaultCache().put(new Request(`${SITE}/`), new Response('<p>old build</p>', { headers: { 'Cache-Control': 'public, max-age=60' } }));
+		const next = vi.fn(async () => html());
+		const res = (await onRequest(context('/'), next)) as Response;
+		expect(next).toHaveBeenCalledTimes(1);
+		expect(await res.text()).toContain('page');
+	});
+
+	it('purges / when an admin save goes through the middleware', async () => {
+		const db = getDb(env);
+		await env.DB.prepare("DELETE FROM admin_users WHERE email = 'cache-owner@example.com'").run();
+		const userId = await createUser(db, 'cache-owner@example.com', 'not-a-real-hash');
+		const { token } = await createSession(db, userId, new Date());
+		const next = vi.fn(async () => html());
+		await onRequest(context('/'), next);
+		await onRequest(context('/'), next);
+		expect(next).toHaveBeenCalledTimes(1);
+
+		const save = context('/admin/rules', {
+			method: 'POST',
+			headers: { Cookie: `gb_session=${token}`, Origin: SITE, 'X-CSRF-Token': await csrfToken(token, env.SESSION_SECRET) },
+		});
+		const saved = (await onRequest(save, async () => new Response(null, { status: 303, headers: { Location: '/admin/rules' } }))) as Response;
+		expect(saved.status).toBe(303);
 		await onRequest(context('/'), next);
 		expect(next).toHaveBeenCalledTimes(2);
 	});

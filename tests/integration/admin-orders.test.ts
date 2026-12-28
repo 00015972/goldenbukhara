@@ -87,6 +87,24 @@ describe('order list', () => {
 		await markAlert(db, saved.id, 'telegram', false, 'HTTP 401');
 		expect(await (await page(OrderList, '/admin/orders')).text()).toContain('Alert not sent');
 	});
+
+	it('marks an order whose alerts never finished, even with no error recorded', async () => {
+		const tenMinutesAgo = new Date(Date.now() - 10 * 60_000).toISOString();
+		await env.DB.prepare("UPDATE orders SET created_at = ? WHERE number = 'GB-0001'").bind(tenMinutesAgo).run();
+		expect(await (await page(OrderList, '/admin/orders')).text()).toContain('Alert not sent');
+		expect(await (await page(OrderDetail, '/admin/orders/GB-0001', {}, { number: 'GB-0001' })).text()).toContain('Alert not sent');
+
+		const db = getDb(env);
+		const saved = (await getOrderByNumber(db, 'GB-0001'))!;
+		await markAlert(db, saved.id, 'telegram', true);
+		expect(await (await page(OrderList, '/admin/orders')).text()).toContain('Alert not sent'); // the customer email is still unsent
+		await markAlert(db, saved.id, 'email', true);
+		expect(await (await page(OrderList, '/admin/orders')).text()).not.toContain('Alert not sent');
+	});
+
+	it('does not mark a brand-new order while its alerts are still sending', async () => {
+		expect(await (await page(OrderList, '/admin/orders')).text()).not.toContain('Alert not sent');
+	});
 });
 
 describe('order detail', () => {

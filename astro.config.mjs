@@ -11,5 +11,6 @@ export default defineConfig({
 	adapter: cloudflare({ imageService: 'passthrough' }),
 	integrations: [preact()],
 	// Never inline bundled <script>s: the Content-Security-Policy (src/server/security/headers.ts) allows only files from this site.
-	vite: { build: { assetsInlineLimit: 0 } },
+	// BUILD_ID: a new value per build, so cached pages from the last deploy (with its old script names) are never served.
+	vite: { build: { assetsInlineLimit: 0 }, define: { 'import.meta.env.BUILD_ID': JSON.stringify(Date.now().toString(36)) } },
 });

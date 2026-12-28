@@ -59,6 +59,7 @@ describe('sendTelegram', () => {
 		expect(calls[0].url).toBe('https://api.telegram.org/bot123:ABC/sendMessage');
 		expect(calls[0].init?.method).toBe('POST');
 		expect(JSON.parse(String(calls[0].init?.body))).toEqual({ chat_id: '-1001', text: 'Hello' });
+		expect(calls[0].init?.signal).toBeInstanceOf(AbortSignal); // gives up instead of hanging the background task
 	});
 
 	it('throws when Telegram answers ok: false', async () => {

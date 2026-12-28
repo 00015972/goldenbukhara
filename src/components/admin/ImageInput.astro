@@ -26,8 +26,10 @@ const current = mediaUrl(currentKey);
 </fieldset>
 
 <script>
-	// Shrinks a chosen photo to 1600 px on its longest side as WebP, so phone photos upload quickly.
-	// If the browser cannot do it, the original file is sent and the server still checks it.
+	// Shrinks a chosen photo to 1600 px on its longest side (WebP, or JPEG where the browser cannot
+	// write WebP), so phone photos upload quickly. If the browser cannot do it, the original file is
+	// sent and the server still checks it.
+	import { chooseEncoding, extensionFor } from '../../lib/shrinkImage';
 	const MAX_SIDE = 1600;
 	for (const box of document.querySelectorAll<HTMLElement>('[data-image-input]')) {
 		const input = box.querySelector<HTMLInputElement>('input[type=file]');
@@ -42,9 +44,9 @@ const current = mediaUrl(currentKey);
 				canvas.width = Math.round(bitmap.width * scale);
 				canvas.height = Math.round(bitmap.height * scale);
 				canvas.getContext('2d')?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-				const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/webp', 0.85));
-				if (!blob || blob.type !== 'image/webp' || blob.size >= file.size) return;
-				const resized = new File([blob], file.name.replace(/\.[^.]+$/, '') + '.webp', { type: 'image/webp' });
+				const blob = await chooseEncoding((type, quality) => new Promise((resolve) => canvas.toBlob(resolve, type, quality)), file);
+				if (!blob) return;
+				const resized = new File([blob], `${file.name.replace(/\.[^.]+$/, '')}.${extensionFor(blob.type)}`, { type: blob.type });
 				const list = new DataTransfer();
 				list.items.add(resized);
 				input.files = list.files;

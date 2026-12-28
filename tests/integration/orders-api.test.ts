@@ -8,6 +8,7 @@ import { FakeEmailSender } from '../../src/server/notify/email';
 import { listMenuItems, listPackages, upsertMenuItem } from '../../src/server/repos/catalog';
 import { getOrderByNumber } from '../../src/server/repos/orders';
 import { getSettings, type Settings } from '../../src/server/repos/settings';
+import { createUser } from '../../src/server/repos/users';
 
 const NOW = new Date('2027-01-08T00:00:00Z'); // 13:00 on Fri 8 Jan in NZ
 
@@ -121,6 +122,21 @@ describe('createOrderRequest', () => {
 		expect(saved?.customerEmailSentAt).not.toBeNull();
 	});
 
+	it('sets the customer email reply-to to the owner: the notification address, else the admin account', async () => {
+		await env.DB.prepare('DELETE FROM admin_users').run();
+		await createUser(getDb(env), 'sister@example.com', 'not-a-real-hash');
+
+		const fallback = await harness({ settings: { ownerNotificationEmail: null } });
+		await createOrderRequest(body(), fallback.deps);
+		await fallback.settle();
+		expect(fallback.email.sent.find((m) => m.to === 'aziza@example.com')?.replyTo).toBe('sister@example.com');
+
+		const set = await harness({ settings: { ownerNotificationEmail: 'orders-owner@example.com' } });
+		await createOrderRequest(body(), set.deps);
+		await set.settle();
+		expect(set.email.sent.find((m) => m.to === 'aziza@example.com')?.replyTo).toBe('orders-owner@example.com');
+	});
+
 	it('refuses a failed Turnstile check', async () => {
 		const h = await harness({ verify: false });
 		const result = await createOrderRequest(body(), h.deps);
@@ -134,6 +150,15 @@ describe('createOrderRequest', () => {
 		const statuses: number[] = [];
 		for (let i = 0; i < 6; i++) statuses.push((await createOrderRequest(body(), h.deps)).status);
 		expect(statuses).toEqual([201, 201, 201, 201, 201, 429]);
+	});
+
+	it('does not count refused submissions against the hourly limit', async () => {
+		const h = await harness();
+		for (let i = 0; i < 6; i++) {
+			const refused = await createOrderRequest(body({ customer: { name: 'Aziza', phone: '12', email: 'aziza@example.com' } }), h.deps);
+			expect(refused.status).toBe(400);
+		}
+		expect((await createOrderRequest(body(), h.deps)).status).toBe(201);
 	});
 
 	it('refuses orders while paused, with the paused message', async () => {
@@ -176,7 +201,7 @@ describe('createOrderRequest', () => {
 	it('refuses a time less than 48 hours ahead', async () => {
 		const h = await harness();
 		const result = await createOrderRequest(body({ date: '2027-01-10', time: '12:00' }), h.deps);
-		expect(result).toEqual({ status: 400, body: { errors: { date: 'Please order at least 48 hours ahead.' } } });
+		expect(result).toEqual({ status: 400, body: { errors: { date: 'Please order at least 48 hours ahead. The earliest is Sun 10 Jan, 1:00 pm.' } } });
 	});
 
 	it('returns the same order for a repeated submission and alerts once', async () => {
@@ -226,5 +251,11 @@ describe('createOrderRequest', () => {
 		expect(saved?.telegramSentAt).not.toBeNull();
 		expect(retry.telegramTexts).toHaveLength(1);
 		expect(retry.email.sent).toHaveLength(0); // the customer already has their email
+	});
+
+	it('never rejects, even when the database fails, so the badge (not a crash) reports it', async () => {
+		const h = await harness();
+		const broken = { prepare: () => { throw new Error('D1 is unavailable'); } } as unknown as D1Database;
+		await expect(sendOrderAlerts(1, { ...h.deps, db: broken })).resolves.toBeUndefined();
 	});
 });

@@ -3,6 +3,7 @@ import { customerOrderEmail, escapeHtml, type EmailSender } from '../notify/emai
 import { formatOrderTelegram } from '../notify/telegram';
 import { getOrderById, markAlert } from '../repos/orders';
 import type { Settings } from '../repos/settings';
+import { getOwnerEmail } from '../repos/users';
 
 export type AlertDeps = {
 	db: D1Database;
@@ -22,6 +23,16 @@ function message(e: unknown): string {
  * customer's email. Never throws; failures are recorded on the order.
  */
 export async function sendOrderAlerts(orderId: number, deps: AlertDeps): Promise<void> {
+	try {
+		await sendMissingAlerts(orderId, deps);
+	} catch (e) {
+		// Nothing could be recorded (usually the database itself failed). The
+		// order list still shows "Alert not sent" once the alerts are overdue.
+		console.error(`Order alerts for order ${orderId} failed`, e);
+	}
+}
+
+async function sendMissingAlerts(orderId: number, deps: AlertDeps): Promise<void> {
 	const db = getDb({ DB: deps.db });
 	const order = await getOrderById(db, orderId);
 	if (!order) return;
@@ -61,7 +72,8 @@ export async function sendOrderAlerts(orderId: number, deps: AlertDeps): Promise
 	if (!order.customerEmailSentAt) {
 		try {
 			const email = customerOrderEmail(order);
-			await deps.email.send({ to: order.customerEmail, ...email, replyTo: deps.settings.ownerNotificationEmail ?? undefined });
+			const replyTo = deps.settings.ownerNotificationEmail ?? (await getOwnerEmail(db));
+			await deps.email.send({ to: order.customerEmail, ...email, ...(replyTo ? { replyTo } : {}) });
 			await markAlert(db, order.id, 'email', true);
 		} catch (e) {
 			await markAlert(db, order.id, 'email', false, message(e));

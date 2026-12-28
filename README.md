@@ -151,7 +151,7 @@ Sign in once with `npx cf auth login`.
 
 6. **Domain.** Add `goldenbukhara.nz` to Cloudflare (its nameservers move to Cloudflare). In **Workers & Pages › goldenbukhara › Settings › Domains & Routes**, add the custom domain `goldenbukhara.nz`. For `www`, add a proxied DNS record for `www` and a Redirect Rule (the "Redirect from WWW to root" template) that sends `www.goldenbukhara.nz/*` to `https://goldenbukhara.nz/${1}` with status 301.
 
-   The 60-second page cache (Home and the order page, cleared on every admin save) works only on the custom domain, not on `*.workers.dev`.
+   The 60-second page cache (Home and the order page) works only on the custom domain, not on `*.workers.dev`. An admin save clears it in the Cloudflare location that served the save, so the change shows at once there (browsers never keep their own copy). Visitors served by other Cloudflare locations see it within a minute. A deploy starts a fresh cache.
 
 7. Open `/admin`, sign in, set the Telegram chat ID in **Order rules**, and press **Send test message**.
 

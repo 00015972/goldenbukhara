@@ -37,12 +37,16 @@ export function formatOrderTelegram(order: OrderWithLines, siteUrl: string): str
 	return truncate([...head, '', open].join('\n'), TELEGRAM_MAX_LENGTH);
 }
 
+/** How long to wait for Telegram before counting the alert as failed. */
+export const SEND_TIMEOUT_MS = 10_000;
+
 /** Sends a plain-text message. Throws when Telegram does not answer `ok: true`. */
 export async function sendTelegram(token: string, chatId: string, text: string, fetchImpl: typeof fetch = fetch): Promise<void> {
 	const response = await fetchImpl(`https://api.telegram.org/bot${token}/sendMessage`, {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },
 		body: JSON.stringify({ chat_id: chatId, text }),
+		signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
 	});
 	const body = (await response.json().catch(() => null)) as { ok?: boolean; description?: string } | null;
 	if (!response.ok || body?.ok !== true) {

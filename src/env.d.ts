@@ -6,6 +6,11 @@
 export type AppEnv = Cloudflare.Env;
 
 declare global {
+	interface ImportMetaEnv {
+		/** A new value for every build (astro.config.mjs), used in the page-cache key. */
+		readonly BUILD_ID?: string;
+	}
+
 	namespace App {
 		interface Locals {
 			/** Set by src/middleware.ts on every signed-in /admin request. */

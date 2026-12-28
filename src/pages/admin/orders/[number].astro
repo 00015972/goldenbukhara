@@ -5,7 +5,7 @@ import Admin from '../../../layouts/Admin.astro';
 import { formatNzd } from '../../../lib/money';
 import { describeFulfilment } from '../../../lib/orderCopy';
 import { nextStatuses, STATUS_LABEL, type OrderStatus } from '../../../lib/rules';
-import { nzStamp, telHref } from '../../../server/admin/format';
+import { alertNotSent, nzStamp, telHref } from '../../../server/admin/format';
 import { applyOrderAction, NOTES_MAX, SAVED_MESSAGE } from '../../../server/admin/orderActions';
 import { sendOrderAlerts } from '../../../server/orders/alerts';
 import { liveAlertDeps } from '../../../server/orders/liveAlerts';
@@ -49,7 +49,7 @@ const buttonLabel = (s: OrderStatus) => (s === 'cancelled' ? 'Cancel' : STATUS_L
 <div class="gba-order-head" style="margin-bottom:16px">
 <h1 style="margin:0">{order.number}</h1>
 <span class={`gba-status gba-status-${order.status}`}>{STATUS_LABEL[status]}</span>
-{order.alertError && <span class="gba-badge-alert">Alert not sent</span>}
+{alertNotSent(order) && <span class="gba-badge-alert">Alert not sent</span>}
 </div>
 {saved && <p class="gba-ok" role="status">{saved}</p>}
 {error && <p class="gba-error" role="alert">{error}</p>}

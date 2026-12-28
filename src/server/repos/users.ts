@@ -8,6 +8,12 @@ export async function getUserByEmail(db: Db, email: string): Promise<AdminUser |
 	return db.query.adminUsers.findFirst({ where: eq(adminUsers.email, email.trim().toLowerCase()) });
 }
 
+/** The first admin account's email: the owner's address when no notification email is set. */
+export async function getOwnerEmail(db: Db): Promise<string | undefined> {
+	const user = await db.query.adminUsers.findFirst({ columns: { email: true }, orderBy: (u, { asc }) => asc(u.id) });
+	return user?.email;
+}
+
 export async function getUserById(db: Db, id: number): Promise<AdminUser | undefined> {
 	return db.query.adminUsers.findFirst({ where: eq(adminUsers.id, id) });
 }

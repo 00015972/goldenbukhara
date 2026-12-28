@@ -44,7 +44,10 @@ export const orderRequestSchema = z
 		customer: z.object({
 			name: z.string().trim().min(1, { error: 'Please enter your name.' }).max(80, { error: 'Your name can be up to 80 characters.' }),
 			phone,
-			email: z.email({ error: 'Please enter a valid email address.' }).max(254, { error: 'Please enter a valid email address.' }),
+			email: z
+				.string({ error: 'Please enter a valid email address.' })
+				.trim()
+				.pipe(z.email({ error: 'Please enter a valid email address.' }).max(254, { error: 'Please enter a valid email address.' })),
 		}),
 		fulfilment: z.enum(['collection', 'delivery'], { error: 'Please choose collection or delivery.' }),
 		address: z.string().trim().max(200, { error: 'The address can be up to 200 characters.' }).optional(),

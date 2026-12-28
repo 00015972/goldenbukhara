@@ -10,7 +10,7 @@ import { getCatalog } from '../repos/catalog';
 import { getOrderByClientRequestId, insertOrder, type OrderWithLines } from '../repos/orders';
 import type { Settings } from '../repos/settings';
 import { hashIp } from '../security/ipHash';
-import { allowRequest } from '../security/rateLimit';
+import { allowRequest, underLimit } from '../security/rateLimit';
 import { sendOrderAlerts } from './alerts';
 
 export type Deps = {
@@ -90,11 +90,11 @@ export async function createOrderRequest(input: unknown, deps: Deps): Promise<Cr
 		return { status: 400, body: { errors: { turnstile: TURNSTILE_ERROR } } };
 	}
 
-	// 2. Rate limit
+	// 2. Rate limit. Only requests that pass every check are counted (just
+	// before saving), so a customer fixing a typo does not use up the limit.
 	const ipHash = await hashIp(deps.ip, deps.env.IP_HASH_SALT);
-	if (!(await allowRequest(deps.db, 'order', ipHash, ORDER_RATE_LIMIT, 3600, deps.now))) {
-		return { status: 429, body: { message: RATE_LIMIT_MESSAGE } };
-	}
+	const rateLimited: CreateOrderResult = { status: 429, body: { message: RATE_LIMIT_MESSAGE } };
+	if (!(await underLimit(deps.db, 'order', ipHash, ORDER_RATE_LIMIT, 3600, deps.now))) return rateLimited;
 
 	// 3. Orders paused
 	if (deps.settings.ordersPaused) {
@@ -125,6 +125,8 @@ export async function createOrderRequest(input: unknown, deps: Deps): Promise<Cr
 	if (!parsed.success || !priced || Object.keys(errors).length > 0) {
 		return { status: 400, body: { errors } };
 	}
+
+	if (!(await allowRequest(deps.db, 'order', ipHash, ORDER_RATE_LIMIT, 3600, deps.now))) return rateLimited;
 
 	const req = parsed.data;
 	const saved = await insertOrder(

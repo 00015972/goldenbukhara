@@ -161,6 +161,22 @@ describe('OrderApp request', () => {
 		expect(sentBody(fetchMock, 1).turnstileToken).toBe('tok-2');
 	});
 
+	it('starts a new clientRequestId when the order is changed after a network error', async () => {
+		const fetchMock = vi.fn().mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValueOnce(json(400, { errors: {} }));
+		vi.stubGlobal('fetch', fetchMock);
+		render(<OrderApp {...props()} />);
+		fireEvent.click(screen.getByRole('button', { name: 'One more Beef Samsa' }));
+
+		fireEvent.click(requestButton());
+		await screen.findByText(/could not send your request/);
+		fireEvent.click(screen.getAllByRole('button', { name: 'One more Beef Samsa' })[0]);
+		fireEvent.click(requestButton());
+		await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+
+		expect(sentBody(fetchMock, 1).lines).toEqual([{ kind: 'item', id: 3, quantity: 2 }]);
+		expect(sentBody(fetchMock, 1).clientRequestId).not.toBe(sentBody(fetchMock, 0).clientRequestId);
+	});
+
 	it('shows the server’s number, lines and subtotal on 201, clears the cart, and starts a new id afterwards', async () => {
 		const fetchMock = vi
 			.fn()

@@ -1,3 +1,4 @@
+import { env } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
 import { POST } from '../../src/pages/api/orders';
 
@@ -27,5 +28,20 @@ describe('POST /api/orders', () => {
 		const response = await call(JSON.stringify({ clientRequestId: crypto.randomUUID() }));
 		expect(response.status).toBe(400);
 		expect(await response.json()).toHaveProperty(['errors', 'turnstile']);
+	});
+
+	it('still takes the request when the email settings are missing', async () => {
+		const vars = env as unknown as Record<string, unknown>;
+		const saved = { provider: vars.EMAIL_PROVIDER, key: vars.EMAIL_API_KEY };
+		vars.EMAIL_PROVIDER = 'resend';
+		vars.EMAIL_API_KEY = '';
+		try {
+			const response = await call(JSON.stringify({ clientRequestId: crypto.randomUUID() }));
+			expect(response.status).toBe(400);
+			expect(await response.json()).toHaveProperty(['errors', 'turnstile']);
+		} finally {
+			vars.EMAIL_PROVIDER = saved.provider;
+			vars.EMAIL_API_KEY = saved.key;
+		}
 	});
 });

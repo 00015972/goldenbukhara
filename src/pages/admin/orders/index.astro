@@ -6,7 +6,7 @@ import { formatNzd } from '../../../lib/money';
 import { describeFulfilment } from '../../../lib/orderCopy';
 import { ORDER_STATUSES, STATUS_LABEL, type OrderStatus } from '../../../lib/rules';
 import { deleteOldOrders } from '../../../server/admin/orderActions';
-import { nzStamp } from '../../../server/admin/format';
+import { alertNotSent, nzStamp } from '../../../server/admin/format';
 import { listOrders } from '../../../server/repos/orders';
 
 export const prerender = false;
@@ -51,7 +51,7 @@ const list = await listOrders(db, filter);
 <div class="gba-order-head">
 <a href={`/admin/orders/${o.number}`} class="gba-order-number">{o.number}</a>
 <span class={`gba-status gba-status-${o.status}`}>{STATUS_LABEL[o.status as OrderStatus] ?? o.status}</span>
-{o.alertError && <span class="gba-badge-alert">Alert not sent</span>}
+{alertNotSent(o) && <span class="gba-badge-alert">Alert not sent</span>}
 </div>
 <p class="gba-order-name">{o.customerName}</p>
 <p class="gba-hint" style="margin:0">{describeFulfilment(o.fulfilment, o.preferredDate, o.preferredTime)}</p>

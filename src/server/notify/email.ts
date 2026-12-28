@@ -5,6 +5,9 @@ import { fulfilmentLine, lineText, subtotalLine } from './orderText';
 
 export { escapeHtml };
 
+/** How long to wait for Resend before counting the email as failed. */
+const SEND_TIMEOUT_MS = 10_000;
+
 export type EmailMessage = { to: string; subject: string; text: string; html: string; replyTo?: string };
 
 export interface EmailSender {
@@ -75,6 +78,7 @@ class ResendEmailSender implements EmailSender {
 				html: m.html,
 				...(m.replyTo ? { reply_to: m.replyTo } : {}),
 			}),
+			signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
 		});
 		if (!response.ok) {
 			const detail = await response.text().catch(() => '');
@@ -83,14 +87,27 @@ class ResendEmailSender implements EmailSender {
 	}
 }
 
-/** The sender chosen by EMAIL_PROVIDER. */
+/** A sender that fails each send with a setup problem, so callers record it instead of failing the whole request. */
+function misconfigured(problem: string): EmailSender {
+	return {
+		send: async () => {
+			throw new Error(problem);
+		},
+	};
+}
+
+/**
+ * The sender chosen by EMAIL_PROVIDER. A missing key or binding is reported
+ * when an email is sent, never here, so an order is still saved and shows
+ * the "alert not sent" badge rather than the customer seeing an error.
+ */
 export function createEmailSender(env: EmailEnv, fetchImpl: typeof fetch = fetch): EmailSender {
 	switch (env.EMAIL_PROVIDER) {
 		case 'cloudflare':
-			if (!env.SEND_EMAIL) throw new Error('EMAIL_PROVIDER is "cloudflare" but the SEND_EMAIL binding is missing');
+			if (!env.SEND_EMAIL) return misconfigured('EMAIL_PROVIDER is "cloudflare" but the SEND_EMAIL binding is missing');
 			return new CloudflareEmailSender(env.SEND_EMAIL, env.EMAIL_FROM);
 		case 'resend':
-			if (!env.EMAIL_API_KEY) throw new Error('EMAIL_PROVIDER is "resend" but EMAIL_API_KEY is not set');
+			if (!env.EMAIL_API_KEY) return misconfigured('EMAIL_PROVIDER is "resend" but EMAIL_API_KEY is not set');
 			return new ResendEmailSender(env.EMAIL_API_KEY, env.EMAIL_FROM, fetchImpl);
 		case 'fake':
 			return new FakeEmailSender(true);

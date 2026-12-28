@@ -33,7 +33,7 @@ describe('checkNotice', () => {
 	const now = new Date('2027-01-08T00:00:00Z'); // 13:00 on 8 Jan in NZ (NZDT)
 
 	it('rejects a time less than 48 hours ahead', () => {
-		expect(checkNotice('2027-01-10', '12:00', now, 48)).toBe('Please order at least 48 hours ahead.');
+		expect(checkNotice('2027-01-10', '12:00', now, 48)).toBe('Please order at least 48 hours ahead. The earliest is Sun 10 Jan, 1:00 pm.');
 	});
 
 	it('accepts exactly 48 hours ahead', () => {
@@ -41,17 +41,21 @@ describe('checkNotice', () => {
 	});
 
 	it('treats a missing time as 12:00', () => {
-		expect(checkNotice('2027-01-10', null, now, 48)).toBe('Please order at least 48 hours ahead.');
+		expect(checkNotice('2027-01-10', null, now, 48)).toBe('Please order at least 48 hours ahead. The earliest is Sun 10 Jan, 1:00 pm.');
 	});
 
 	it('counts real hours across the April DST change', () => {
 		const beforeDstEnd = new Date('2027-04-02T23:00:00Z'); // 12:00 on 3 Apr, NZDT
 		expect(checkNotice('2027-04-05', '11:00', beforeDstEnd, 48)).toBeNull();
-		expect(checkNotice('2027-04-05', '10:00', beforeDstEnd, 48)).toBe('Please order at least 48 hours ahead.');
+		expect(checkNotice('2027-04-05', '10:00', beforeDstEnd, 48)).toBe('Please order at least 48 hours ahead. The earliest is Mon 5 Apr, 11:00 am.');
+	});
+
+	it('rounds the earliest time up to the next 15 minutes', () => {
+		expect(checkNotice('2027-01-10', '12:00', new Date('2027-01-08T00:07:30Z'), 48)).toBe('Please order at least 48 hours ahead. The earliest is Sun 10 Jan, 1:15 pm.');
 	});
 
 	it('uses noticeHours in the error text', () => {
-		expect(checkNotice('2027-01-08', '14:00', now, 24)).toBe('Please order at least 24 hours ahead.');
+		expect(checkNotice('2027-01-08', '14:00', now, 24)).toBe('Please order at least 24 hours ahead. The earliest is Sat 9 Jan, 1:00 pm.');
 	});
 });
 

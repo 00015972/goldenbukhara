@@ -91,11 +91,17 @@ describe('createEmailSender', () => {
 			html: '<p>Text</p>',
 			reply_to: 'owner@example.com',
 		});
+		expect(calls[0].init?.signal).toBeInstanceOf(AbortSignal); // gives up instead of hanging the background task
 	});
 
 	it('throws when Resend refuses the message', async () => {
 		const fakeFetch: typeof fetch = async () => Response.json({ message: 'Invalid from' }, { status: 422 });
 		const sender = createEmailSender({ EMAIL_PROVIDER: 'resend', EMAIL_FROM: 'orders@example.com', EMAIL_API_KEY: 're_key' }, fakeFetch);
 		await expect(sender.send(message)).rejects.toThrow(/422/);
+	});
+
+	it('reports a missing Resend key when sending, not when created', async () => {
+		const sender = createEmailSender({ EMAIL_PROVIDER: 'resend', EMAIL_FROM: 'orders@example.com', EMAIL_API_KEY: '' });
+		await expect(sender.send(message)).rejects.toThrow('EMAIL_API_KEY is not set');
 	});
 });

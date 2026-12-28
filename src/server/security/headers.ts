@@ -30,14 +30,23 @@ export function securityHeaders(): Record<string, string> {
 	};
 }
 
-export const PUBLIC_CACHE_CONTROL = 'public, max-age=60, s-maxage=60';
+/** Browsers ask again every time, so the owner sees her saved changes on her own phone at once. */
+export const BROWSER_CACHE_CONTROL = 'no-cache';
+/** The Worker's stored copy of Home and the order page lives for 60 seconds (or until an admin save). */
+export const WORKER_CACHE_CONTROL = 'public, max-age=60';
+/** Set per build in astro.config.mjs, so a deploy never serves pages cached by the previous one. */
+export const BUILD_ID: string = import.meta.env.BUILD_ID ?? 'dev';
 /** Pages kept in the Worker's cache for 60 seconds and purged on every admin save. */
 export const CACHED_PATHS: readonly string[] = ['/', '/order'];
 
 /** The Worker's default cache; the DOM lib's CacheStorage type, which wins here, lacks `default`. */
 export const defaultCache = (): Cache => (caches as unknown as { default: Cache }).default;
 
-export const cacheKey = (origin: string, path: string) => new Request(new URL(path, origin).toString());
+export const cacheKey = (origin: string, path: string) => {
+	const url = new URL(path, origin);
+	url.searchParams.set('build', BUILD_ID);
+	return new Request(url.toString());
+};
 
 /** Drops the cached Home and order pages so an admin change shows at once. */
 export async function purgePublicCache(origin: string): Promise<void> {

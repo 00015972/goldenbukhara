@@ -79,7 +79,10 @@ function OrderForm({ catalog, settings, packagesNote, turnstileSiteKey, minDate,
 
 	// Refs, not state: two quick taps both run before Preact re-renders.
 	const inFlight = useRef(false);
-	const requestId = useRef<string | null>(null);
+	// The id belongs to one exact request: a retry of the same order keeps it
+	// (so the server returns the order it may already have saved), and any
+	// change to the order gets a new one.
+	const requestId = useRef<{ id: string; content: string } | null>(null);
 	const turnstile = useTurnstile(turnstileSiteKey, done === null);
 	const doneHeading = useRef<HTMLHeadingElement>(null);
 
@@ -105,9 +108,7 @@ function OrderForm({ catalog, settings, packagesNote, turnstileSiteKey, minDate,
 
 		inFlight.current = true;
 		setSending(true);
-		requestId.current ??= crypto.randomUUID();
-		const body = {
-			clientRequestId: requestId.current,
+		const request = {
 			lines: cart,
 			customer: { name: fields.name, phone: fields.phone, email: fields.email },
 			fulfilment,
@@ -115,8 +116,10 @@ function OrderForm({ catalog, settings, packagesNote, turnstileSiteKey, minDate,
 			date: fields.date,
 			time: fields.time,
 			specialRequests: fields.specialRequests,
-			turnstileToken: turnstile.token.current,
 		};
+		const content = JSON.stringify(request);
+		if (requestId.current?.content !== content) requestId.current = { id: crypto.randomUUID(), content };
+		const body = { clientRequestId: requestId.current.id, ...request, turnstileToken: turnstile.token.current };
 		try {
 			const res = await fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 			const data: unknown = await res.json().catch(() => null);
