@@ -5,13 +5,14 @@ import OrderHeader from '../components/order/OrderHeader.astro';
 import ReviewForm from '../components/review/ReviewForm';
 import { getDb } from '../db/client';
 import Site from '../layouts/Site.astro';
+import { mediaUrl } from '../lib/media';
 import { getPageBlocks } from '../server/repos/pageBlocks';
 
 export const prerender = false;
 
 const blocks = await getPageBlocks(getDb(env));
 ---
-<Site title="Leave a review · Golden Bukhara" description="Tell us about your Golden Bukhara meal. We read every review before it appears on our website.">
+<Site title="Leave a review · Golden Bukhara" description="Tell us about your Golden Bukhara meal. We read every review before it appears on our website." image={mediaUrl(blocks['site.logo'])}>
 <OrderHeader logoKey={blocks['site.logo']} />
 <main id="main">
 <section aria-labelledby="review-h1" style="max-width:760px;margin:0 auto;padding:24px clamp(16px,4vw,48px) 110px">

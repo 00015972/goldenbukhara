@@ -1,11 +1,12 @@
 ---
 import { env } from 'cloudflare:workers';
+import Icons from '../components/common/Icons.astro';
 import '../styles/site.css';
 
 interface Props {
 	title: string;
 	description: string;
-	/** Absolute or site-relative URL of the photo shown when the page is shared. */
+	/** Absolute or site-relative URL of the square picture (the logo) shown when the page is shared. */
 	image?: string | null;
 }
 
@@ -23,7 +24,7 @@ const ogImage = image ? (image.startsWith('http') ? image : site + image) : null
 		<meta name="description" content={description} />
 		<link rel="canonical" href={url} />
 		<meta name="theme-color" content="#FFF5E6" />
-		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+		<Icons />
 		<link rel="preload" href="/fonts/playfair-display-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin />
 		<link rel="preload" href="/fonts/manrope-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
 		<meta property="og:type" content="website" />
@@ -32,7 +33,7 @@ const ogImage = image ? (image.startsWith('http') ? image : site + image) : null
 		<meta property="og:description" content={description} />
 		<meta property="og:url" content={url} />
 		{ogImage && <meta property="og:image" content={ogImage} />}
-		<meta name="twitter:card" content={ogImage ? 'summary_large_image' : 'summary'} />
+		<meta name="twitter:card" content="summary" />
 	</head>
 	<body>
 		<a class="gbh-skip" href="#main">Skip to content</a>

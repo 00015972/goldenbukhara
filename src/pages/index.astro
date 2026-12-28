@@ -13,6 +13,7 @@ import Reviews from '../components/home/Reviews.astro';
 import Story from '../components/home/Story.astro';
 import { getDb } from '../db/client';
 import Site from '../layouts/Site.astro';
+import { mediaUrl } from '../lib/media';
 import { loadHomeData } from '../server/home';
 
 export const prerender = false;
@@ -20,7 +21,7 @@ export const prerender = false;
 const { items, packages, settings, blocks, reviews } = await loadHomeData(getDb(env));
 const tagline = blocks['hero.tagline'] ?? '';
 ---
-<Site title="Golden Bukhara · Bukharian food in Wellington" description={tagline}>
+<Site title="Golden Bukhara · Bukharian food in Wellington" description={tagline} image={mediaUrl(blocks['site.logo'])}>
 <Header logoKey={blocks['site.logo']} showReviews={reviews.length > 0} />
 <main id="main">
 <Hero tagline={tagline} blocks={blocks} />

@@ -71,7 +71,7 @@ Put the photos in `media-src/` (git-ignored) and name each file after what it is
 | `<dish or package slug>.jpg`, for example `oshi-sofi.jpg` or `mantu-feast.jpg` | that dish's or package's photo |
 | `kazan.jpg` (or `kazan-copper.jpg`) | the kazan photos in the hero and History sections |
 | `deg-side.jpg`, `deg-top.jpg` | the two deg photos in History |
-| `logo.png` | the logo in the header and footer |
+| `logo.png` | the logo in the header and footer, and the picture shown when a page is shared |
 | `<page block key>.jpg`, for example `hero.photo_plov.jpg` | any other photo block (see Admin › Page content) |
 
 JPG, PNG or WebP up to 5 MB each. Then upload them and point the site at them:
@@ -83,7 +83,9 @@ npx cf d1 raw <DATABASE_ID> [--local] --sql="$(cat .cloudflare/media.sql)"
 
 Each upload gets a new key that includes a hash of the file, so a replaced photo shows straight away. Photos can also be changed one at a time in the admin panel, and those are resized in the browser before upload.
 
-The favicon is still a placeholder (`public/favicon.svg`). Replace it, and add `favicon-32.png` and `apple-touch-icon.png`, once the logo file is available.
+To upload one file without touching the others, put it in its own folder and add `--dir <folder>`: the script uploads everything in the folder, and its SQL replaces photos changed in the admin panel.
+
+The full-size logo is `design/logo-original.png`. The browser-tab and home-screen icons made from it are `favicon-32.png`, `favicon-512.png` and `apple-touch-icon.png` in `public/`; they change only with a deploy, not from the admin panel.
 
 ## Telegram alerts
 
@@ -178,4 +180,4 @@ The Worker's secrets stay on Cloudflare between deploys, so GitHub never needs t
 8. Confirm the rights to use the two antique deg photos.
 9. Mantu sauce: the brief says "to be confirmed".
 10. Read the Privacy page (`/privacy`). It says orders older than 24 months are deleted, which means using **Admin › Orders › Delete old orders** now and then.
-11. Add the dish photos and the logo to `media-src/` and upload them (see Photos), and make the favicons from the logo.
+11. Add the dish photos and `logo.png` to `media-src/` and upload them (see Photos).
