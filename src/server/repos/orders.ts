@@ -79,11 +79,25 @@ function errorText(e: unknown): string {
 	return parts.length ? parts.join(' | ') : String(e);
 }
 
-export async function getOrderByNumber(db: Db, number: string): Promise<OrderWithLines | null> {
-	const [order] = await db.select().from(orders).where(eq(orders.number, number));
+async function withLines(db: Db, order: Order | undefined): Promise<OrderWithLines | null> {
 	if (!order) return null;
 	const lines = await db.select().from(orderLines).where(eq(orderLines.orderId, order.id)).orderBy(asc(orderLines.id));
 	return { ...order, lines };
+}
+
+export async function getOrderByNumber(db: Db, number: string): Promise<OrderWithLines | null> {
+	const [order] = await db.select().from(orders).where(eq(orders.number, number));
+	return withLines(db, order);
+}
+
+export async function getOrderById(db: Db, id: number): Promise<OrderWithLines | null> {
+	const [order] = await db.select().from(orders).where(eq(orders.id, id));
+	return withLines(db, order);
+}
+
+export async function getOrderByClientRequestId(db: Db, clientRequestId: string): Promise<OrderWithLines | null> {
+	const [order] = await db.select().from(orders).where(eq(orders.clientRequestId, clientRequestId));
+	return withLines(db, order);
 }
 
 /** Newest first. `from`/`to` filter the preferred date; `q` matches number, name, phone or email. */
