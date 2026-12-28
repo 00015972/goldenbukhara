@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
 import { getDb } from '../../db/client';
+import { jsonResponse, readJson } from '../../server/http';
 import { createEmailSender } from '../../server/notify/email';
 import { sendTelegram } from '../../server/notify/telegram';
 import { createOrderRequest } from '../../server/orders/createOrder';
@@ -11,23 +12,14 @@ export const prerender = false;
 
 /** Generous for 50 lines and a 1,000-character request; anything bigger is not a real order. */
 const MAX_BODY_BYTES = 32 * 1024;
-const BAD_REQUEST = 'Something went wrong with your request. Please refresh the page and try again.';
 
 export const POST: APIRoute = async ({ request, locals }) => {
-	const raw = await request.text();
-	if (new TextEncoder().encode(raw).length > MAX_BODY_BYTES) {
-		return Response.json({ errors: { _form: BAD_REQUEST } }, { status: 413 });
-	}
-	let input: unknown;
-	try {
-		input = JSON.parse(raw);
-	} catch {
-		return Response.json({ errors: { _form: BAD_REQUEST } }, { status: 400 });
-	}
+	const body = await readJson(request, MAX_BODY_BYTES);
+	if (!body.ok) return body.response;
 
 	const settings = await getSettings(getDb(env));
 	const ip = request.headers.get('CF-Connecting-IP') ?? '';
-	const result = await createOrderRequest(input, {
+	const result = await createOrderRequest(body.value, {
 		db: env.DB,
 		settings,
 		now: new Date(),
@@ -41,5 +33,5 @@ export const POST: APIRoute = async ({ request, locals }) => {
 			await sendTelegram(env.TELEGRAM_BOT_TOKEN, settings.telegramChatId, text);
 		},
 	});
-	return Response.json(result.body, { status: result.status, headers: { 'Cache-Control': 'no-store' } });
+	return jsonResponse(result.body, result.status);
 };
