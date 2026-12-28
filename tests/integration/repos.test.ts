@@ -148,6 +148,17 @@ describe('reviews', () => {
 		expect((await listApprovedReviews(db)).map((r) => r.authorName)).toEqual(['B', 'A']);
 		expect((await listReviews(db, 'pending')).map((r) => r.authorName)).toEqual(['C']);
 	});
+
+	it('shows a newly approved review on Home even when six are already approved', async () => {
+		await env.DB.prepare('DELETE FROM reviews').run();
+		const base = { context: null, source: 'website' as const, consentToPublish: true, body: 'Delicious' };
+		for (let i = 1; i <= 7; i++) await setReviewStatus(db, await insertReview(db, { ...base, authorName: `R${i}` }), 'approved');
+
+		const shown = (await listApprovedReviews(db)).map((r) => r.authorName);
+		expect(shown).toHaveLength(6);
+		expect(shown[0]).toBe('R7');
+		expect(shown).not.toContain('R1');
+	});
 });
 
 describe('settings, page blocks and catalog', () => {

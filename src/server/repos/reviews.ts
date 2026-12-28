@@ -32,13 +32,16 @@ export async function listReviews(db: Db, status?: ReviewStatus): Promise<Review
 		.orderBy(desc(reviews.createdAt), desc(reviews.id));
 }
 
-/** Approved reviews for the Home page, in the owner's order. */
+/**
+ * Approved reviews for the Home page, by sort order (spec §6), newest first
+ * among equals, so a review the owner just approved always appears.
+ */
 export async function listApprovedReviews(db: Db, limit = 6): Promise<Review[]> {
 	return db
 		.select()
 		.from(reviews)
 		.where(eq(reviews.status, 'approved'))
-		.orderBy(asc(reviews.sortOrder), asc(reviews.id))
+		.orderBy(asc(reviews.sortOrder), desc(reviews.id))
 		.limit(limit);
 }
 
