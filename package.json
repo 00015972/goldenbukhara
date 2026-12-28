@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "preview": "astro build && astro preview",
+    "preview": "astro build --mode staging && astro preview --mode staging",
     "astro": "astro",
     "generate-types": "cf workers types",
     "test": "vitest run",
@@ -17,7 +17,9 @@
     "test:e2e": "playwright test",
     "db:migrate:local": "cf d1 migrations apply 00000000-0000-4000-8000-00000000db01 --local",
     "db:seed:local": "node scripts/seed.ts > .cloudflare/seed.sql && cf d1 raw 00000000-0000-4000-8000-00000000db01 --local --sql=\"$(cat .cloudflare/seed.sql)\"",
-    "admin:create": "node scripts/admin-create.ts"
+    "admin:create": "node scripts/admin-create.ts",
+    "media:upload": "node scripts/upload-media.ts",
+    "deploy": "node scripts/check-deploy-env.ts && cf deploy"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^15.0.0",

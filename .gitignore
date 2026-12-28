@@ -5,6 +5,7 @@
 .dev.vars
 .dev.vars.*
 !.dev.vars.example
+.secrets*
 
 # Dependencies and build output
 node_modules/
