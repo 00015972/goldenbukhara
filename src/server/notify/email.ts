@@ -67,7 +67,9 @@ class ResendEmailSender implements EmailSender {
 	) {}
 
 	async send(m: EmailMessage): Promise<void> {
-		const response = await this.fetchImpl('https://api.resend.com/emails', {
+		// Called as a plain function: the Workers runtime rejects `this.fetchImpl(...)` ("Illegal invocation").
+		const { fetchImpl } = this;
+		const response = await fetchImpl('https://api.resend.com/emails', {
 			method: 'POST',
 			headers: { Authorization: `Bearer ${this.apiKey}`, 'Content-Type': 'application/json' },
 			body: JSON.stringify({

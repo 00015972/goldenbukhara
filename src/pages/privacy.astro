@@ -4,6 +4,7 @@ import Footer from '../components/home/Footer.astro';
 import OrderHeader from '../components/order/OrderHeader.astro';
 import { getDb } from '../db/client';
 import Site from '../layouts/Site.astro';
+import { mediaUrl } from '../lib/media';
 import { PRIVACY_NOTE } from '../lib/orderCopy';
 import { getPageBlocks } from '../server/repos/pageBlocks';
 
@@ -13,7 +14,7 @@ const blocks = await getPageBlocks(getDb(env));
 const h2 = "margin:36px 0 10px;font-family:'Playfair Display',serif;font-weight:800;font-size:26px";
 const p = 'margin:0 0 14px;font-size:17px;line-height:1.7';
 ---
-<Site title="Privacy · Golden Bukhara" description="How Golden Bukhara uses the details you give us when you request an order or leave a review.">
+<Site title="Privacy · Golden Bukhara" description="How Golden Bukhara uses the details you give us when you request an order or leave a review." image={mediaUrl(blocks['site.logo'])}>
 <OrderHeader logoKey={blocks['site.logo']} />
 <main id="main">
 <article style="max-width:760px;margin:0 auto;padding:24px clamp(16px,4vw,48px) 90px">
