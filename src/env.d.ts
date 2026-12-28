@@ -1,0 +1,4 @@
+// The Worker's `Env` (bindings, vars and secrets) is generated from
+// cloudflare.config.ts into .cloudflare/types/index.d.ts by `npm run generate-types`.
+// Import it in code as `import { env } from 'cloudflare:workers'`.
+export type AppEnv = Cloudflare.Env;

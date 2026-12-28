@@ -1,0 +1,7 @@
+# Copy to .dev.vars for local development (git-ignored). Never commit real values.
+# Cloudflare's public Turnstile test secret (always passes): 1x0000000000000000000000000000000AA
+TURNSTILE_SECRET=
+TELEGRAM_BOT_TOKEN=
+EMAIL_API_KEY=
+IP_HASH_SALT=
+SESSION_SECRET=
