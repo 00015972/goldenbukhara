@@ -60,3 +60,7 @@
 .gba-image-preview{display:block;width:240px;max-width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:10px;margin:0 0 12px}
 .gba-check{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:500}
 .gba-check input{width:22px;height:22px;accent-color:#B3302A}
+.gba-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}
+.gba-tabs a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid #B89A72;color:#2E1C14;text-decoration:none;font-weight:700}
+.gba-tabs a[aria-current=page]{background:#2E1C14;border-color:#2E1C14;color:#FFF5E6}
+.gba-edit summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700;color:#8A1F1A}

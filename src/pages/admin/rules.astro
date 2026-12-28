@@ -1,0 +1,76 @@
+---
+import { env } from 'cloudflare:workers';
+import { getDb } from '../../db/client';
+import Admin from '../../layouts/Admin.astro';
+import { saveRulesForm, sendTestTelegram, SAVED, NOTICE_HOURS_MAX, type RulesResult } from '../../server/admin/settingsForms';
+import { telegramSender } from '../../server/orders/liveAlerts';
+import { getSettings } from '../../server/repos/settings';
+
+export const prerender = false;
+
+const db = getDb(env);
+const csrf = Astro.locals.admin?.csrf ?? '';
+let invalid: Extract<RulesResult, { kind: 'invalid' }> | null = null;
+let testResult: { ok: boolean; message: string } | null = null;
+
+if (Astro.request.method === 'POST') {
+	const form = await Astro.request.formData();
+	if (form.get('_action') === 'test-telegram') {
+		const saved = await getSettings(db);
+		testResult = await sendTestTelegram(saved.telegramChatId, telegramSender(env, saved));
+		if (!testResult.ok) Astro.response.status = 400;
+	} else {
+		const result = await saveRulesForm(db, form);
+		if (result.kind === 'saved') return Astro.redirect('/admin/rules?saved=1', 303);
+		invalid = result;
+		Astro.response.status = 400;
+	}
+}
+
+const s = await getSettings(db);
+const errors = invalid?.errors ?? {};
+const posted = invalid?.values ?? null;
+const v = (key: string, saved: string) => (posted ? (posted[key] ?? '') : saved);
+const on = (key: string, saved: boolean) => (posted ? posted[key] === 'on' : saved);
+const err = (key: string) => (errors[key] ? { 'aria-invalid': 'true' as const, 'aria-describedby': `err-${key}` } : {});
+const errorCount = Object.keys(errors).length;
+const saved = Astro.url.searchParams.get('saved') === '1';
+---
+<Admin title="Order rules">
+<h1>Order rules</h1>
+{saved && <p class="gba-ok" role="status">{SAVED}</p>}
+{errorCount > 0 && <p class="gba-error" role="alert">Please fix the {errorCount === 1 ? 'field' : `${errorCount} fields`} marked below. Nothing was saved.</p>}
+<form method="post" class="gba-card gba-form" novalidate>
+<input type="hidden" name="_csrf" value={csrf} />
+<h2 style="margin-top:0">Taking orders</h2>
+<label class="gba-check"><input type="checkbox" name="orders_paused" checked={on('orders_paused', s.ordersPaused)} /> Pause online orders</label>
+<div class="gba-field"><label for="orders_paused_message">Message shown while paused</label><input id="orders_paused_message" name="orders_paused_message" type="text" maxlength="300" value={v('orders_paused_message', s.ordersPausedMessage)} {...err('orders_paused_message')} />{errors.orders_paused_message && <p id="err-orders_paused_message" class="gba-field-error">{errors.orders_paused_message}</p>}</div>
+<div class="gba-grid2">
+<div class="gba-field"><label for="min_order">Minimum for separate dishes ($)</label><input id="min_order" name="min_order" type="text" inputmode="decimal" value={v('min_order', (s.minOrderCents / 100).toFixed(2))} {...err('min_order')} />{errors.min_order && <p id="err-min_order" class="gba-field-error">{errors.min_order}</p>}</div>
+<div class="gba-field"><label for="notice_hours">Notice needed (hours)</label><input id="notice_hours" name="notice_hours" type="text" inputmode="numeric" value={v('notice_hours', String(s.noticeHours))} {...err('notice_hours')} />{errors.notice_hours && <p id="err-notice_hours" class="gba-field-error">{errors.notice_hours}</p>}</div>
+</div>
+<label class="gba-check"><input type="checkbox" name="min_order_exempt_with_package" checked={on('min_order_exempt_with_package', s.minOrderExemptWithPackage)} /> No minimum when the order has a family package</label>
+<p class="gba-hint">Notice is counted in New Zealand time, up to {NOTICE_HOURS_MAX} hours.</p>
+
+<h2>Collection and delivery</h2>
+<div class="gba-field"><label for="collection_text">Collection text</label><textarea id="collection_text" name="collection_text" maxlength="400" rows="2" {...err('collection_text')}>{v('collection_text', s.collectionText)}</textarea>{errors.collection_text && <p id="err-collection_text" class="gba-field-error">{errors.collection_text}</p>}</div>
+<div class="gba-field"><label for="delivery_text">Delivery text</label><textarea id="delivery_text" name="delivery_text" maxlength="600" rows="3" {...err('delivery_text')}>{v('delivery_text', s.deliveryText)}</textarea>{errors.delivery_text && <p id="err-delivery_text" class="gba-field-error">{errors.delivery_text}</p>}</div>
+<div class="gba-field"><label for="order_conditions">Order conditions on Home (one per line)</label><textarea id="order_conditions" name="order_conditions" rows="7" {...err('order_conditions')}>{v('order_conditions', s.orderConditions.join('\n'))}</textarea>{errors.order_conditions && <p id="err-order_conditions" class="gba-field-error">{errors.order_conditions}</p>}</div>
+
+<h2>Alerts</h2>
+<div class="gba-field"><label for="telegram_chat_id">Telegram chat ID</label><input id="telegram_chat_id" name="telegram_chat_id" type="text" inputmode="numeric" autocomplete="off" value={v('telegram_chat_id', s.telegramChatId ?? '')} aria-invalid={errors.telegram_chat_id ? 'true' : undefined} aria-describedby={errors.telegram_chat_id ? 'err-telegram_chat_id' : 'chat-hint'} />{errors.telegram_chat_id && <p id="err-telegram_chat_id" class="gba-field-error">{errors.telegram_chat_id}</p>}<p id="chat-hint" class="gba-hint" style="margin:6px 0 0">The chat where new order alerts arrive. The README explains how to find it.</p></div>
+<div class="gba-field"><label for="owner_notification_email">Backup email if Telegram fails (optional)</label><input id="owner_notification_email" name="owner_notification_email" type="email" autocomplete="email" value={v('owner_notification_email', s.ownerNotificationEmail ?? '')} {...err('owner_notification_email')} />{errors.owner_notification_email && <p id="err-owner_notification_email" class="gba-field-error">{errors.owner_notification_email}</p>}</div>
+<button type="submit" class="gba-btn">Save order rules</button>
+</form>
+
+<section class="gba-card gba-form" style="margin-top:20px" aria-labelledby="test-h">
+<h2 id="test-h" style="margin-top:0">Check Telegram</h2>
+{testResult && <p class={testResult.ok ? 'gba-ok' : 'gba-error'} role={testResult.ok ? 'status' : 'alert'}>{testResult.message}</p>}
+<p class="gba-hint">Sends a test message to the saved chat ID. Save any change above first.</p>
+<form method="post">
+<input type="hidden" name="_csrf" value={csrf} />
+<input type="hidden" name="_action" value="test-telegram" />
+<button type="submit" class="gba-btn secondary">Send test message</button>
+</form>
+</section>
+</Admin>

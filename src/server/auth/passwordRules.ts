@@ -1,4 +1,4 @@
-export const PASSWORD_MIN = 10;
+export const PASSWORD_MIN = 12;
 export const PASSWORD_MAX = 256;
 
 /** The error for a new password and its confirmation, or null when it is acceptable. */

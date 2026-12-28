@@ -2,7 +2,7 @@
 import { env } from 'cloudflare:workers';
 import { getDb } from '../../db/client';
 import Admin from '../../layouts/Admin.astro';
-import { newPasswordError } from '../../server/auth/passwordRules';
+import { newPasswordError, PASSWORD_MIN } from '../../server/auth/passwordRules';
 import { resetPassword } from '../../server/auth/reset';
 
 export const prerender = false;
@@ -35,9 +35,9 @@ if (Astro.request.method === 'POST') {
 <form method="post" novalidate>
 {error && <p class="gba-error" role="alert">{error}</p>}
 <input type="hidden" name="token" value={token} />
-<div class="gba-field"><label for="password">New password</label><input id="password" name="password" type="password" autocomplete="new-password" minlength="10" required /></div>
-<div class="gba-field"><label for="confirm">New password again</label><input id="confirm" name="confirm" type="password" autocomplete="new-password" minlength="10" required /></div>
-<p class="gba-hint">At least 10 characters.</p>
+<div class="gba-field"><label for="password">New password</label><input id="password" name="password" type="password" autocomplete="new-password" minlength={PASSWORD_MIN} required /></div>
+<div class="gba-field"><label for="confirm">New password again</label><input id="confirm" name="confirm" type="password" autocomplete="new-password" minlength={PASSWORD_MIN} required /></div>
+<p class="gba-hint">At least {PASSWORD_MIN} characters.</p>
 <button type="submit" class="gba-btn">Save password</button>
 </form>
 )}

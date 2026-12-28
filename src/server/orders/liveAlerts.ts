@@ -7,6 +7,7 @@ import type { AlertDeps } from './alerts';
 export function telegramSender(env: Pick<Cloudflare.Env, 'TELEGRAM_BOT_TOKEN'>, settings: Settings): (text: string) => Promise<void> {
 	return async (text) => {
 		if (!settings.telegramChatId) throw new Error('Telegram chat ID is not set in Order rules');
+		if (!env.TELEGRAM_BOT_TOKEN) throw new Error('The Telegram bot token is not set (TELEGRAM_BOT_TOKEN secret).');
 		await sendTelegram(env.TELEGRAM_BOT_TOKEN, settings.telegramChatId, text);
 	};
 }

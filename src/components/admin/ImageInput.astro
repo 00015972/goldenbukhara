@@ -5,20 +5,24 @@ interface Props {
 	label: string;
 	currentKey: string | null;
 	error?: string;
+	/** Field names and element id; the defaults suit a form with one photo. */
+	name?: string;
+	removeName?: string;
+	id?: string;
 }
-const { label, currentKey, error } = Astro.props;
+const { label, currentKey, error, name = 'photo', removeName = 'remove_photo', id = 'photo' } = Astro.props;
 const current = mediaUrl(currentKey);
 ---
 <fieldset class="gba-image" data-image-input>
 <legend>{label}</legend>
 {current ? <img src={current} alt="Current photo" class="gba-image-preview" width="240" height="180" loading="lazy" /> : <p class="gba-hint" style="margin:0 0 10px">No photo yet.</p>}
 <div class="gba-field" style="margin-bottom:8px">
-<label for="photo">{current ? 'Replace photo' : 'Upload a photo'}</label>
-<input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" aria-invalid={error ? 'true' : undefined} aria-describedby={error ? 'err-photo' : 'photo-hint'} />
+<label for={id}>{current ? 'Replace photo' : 'Upload a photo'}</label>
+<input id={id} name={name} type="file" accept="image/jpeg,image/png,image/webp" aria-invalid={error ? 'true' : undefined} aria-describedby={error ? `err-${id}` : `${id}-hint`} />
 </div>
-{error && <p id="err-photo" class="gba-field-error">{error}</p>}
-<p id="photo-hint" class="gba-hint" style="margin:0" data-image-status>JPG, PNG or WebP, up to 5 MB. Large photos are made smaller before upload.</p>
-{current && <label class="gba-check"><input type="checkbox" name="remove_photo" /> Remove photo</label>}
+{error && <p id={`err-${id}`} class="gba-field-error">{error}</p>}
+<p id={`${id}-hint`} class="gba-hint" style="margin:0" data-image-status>JPG, PNG or WebP, up to 5 MB. Large photos are made smaller before upload.</p>
+{current && <label class="gba-check"><input type="checkbox" name={removeName} /> Remove photo</label>}
 </fieldset>
 
 <script>

@@ -1,0 +1,37 @@
+---
+import { env } from 'cloudflare:workers';
+import { getDb } from '../../../db/client';
+import Admin from '../../../layouts/Admin.astro';
+import { addOwnerReview, OWNER_CONSENT_LABEL } from '../../../server/admin/reviewActions';
+import type { FieldErrors, FormValues } from '../../../server/admin/catalogForms';
+
+export const prerender = false;
+
+const db = getDb(env);
+const csrf = Astro.locals.admin?.csrf ?? '';
+let errors: FieldErrors = {};
+let values: FormValues = {};
+if (Astro.request.method === 'POST') {
+	const result = await addOwnerReview(db, await Astro.request.formData());
+	if (result.kind === 'saved') return Astro.redirect('/admin/reviews?tab=approved&saved=1', 303);
+	errors = result.errors;
+	values = result.values;
+	Astro.response.status = 400;
+}
+const err = (key: string) => (errors[key] ? { 'aria-invalid': 'true' as const, 'aria-describedby': `err-${key}` } : {});
+---
+<Admin title="Add review">
+<p style="margin:0 0 12px"><a href="/admin/reviews">← Reviews</a></p>
+<h1>Add a review</h1>
+<p class="gba-hint">For a review a customer gave you in person, by message or at a market. It is published straight away.</p>
+{Object.keys(errors).length > 0 && <p class="gba-error" role="alert">Please fix the fields marked below.</p>}
+<form method="post" class="gba-card gba-form" novalidate>
+<input type="hidden" name="_csrf" value={csrf} />
+<div class="gba-field"><label for="author_name">Name (first name and last initial)</label><input id="author_name" name="author_name" type="text" maxlength="80" required value={values.author_name ?? ''} {...err('author_name')} />{errors.author_name && <p id="err-author_name" class="gba-field-error">{errors.author_name}</p>}</div>
+<div class="gba-field"><label for="context">Dish or event (optional)</label><input id="context" name="context" type="text" maxlength="80" value={values.context ?? ''} {...err('context')} />{errors.context && <p id="err-context" class="gba-field-error">{errors.context}</p>}</div>
+<div class="gba-field"><label for="body">Review</label><textarea id="body" name="body" maxlength="600" rows="5" required {...err('body')}>{values.body ?? ''}</textarea>{errors.body && <p id="err-body" class="gba-field-error">{errors.body}</p>}</div>
+<label class="gba-check"><input type="checkbox" name="consent" checked={values.consent === 'on'} {...err('consent')} /> {OWNER_CONSENT_LABEL}</label>
+{errors.consent && <p id="err-consent" class="gba-field-error">{errors.consent}</p>}
+<p style="margin-top:18px"><button type="submit" class="gba-btn">Add review</button></p>
+</form>
+</Admin>
