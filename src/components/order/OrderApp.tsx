@@ -1,7 +1,7 @@
 import type { RefObject, TargetedEvent } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { formatNzd } from '../../lib/money';
-import { describeFulfilment, ORDER_COOK_AFTER_PAYMENT, ORDER_NOT_CONFIRMED_INTRO, TURNSTILE_ERROR } from '../../lib/orderCopy';
+import { describeFulfilment, ORDER_COOK_AFTER_PAYMENT, ORDER_NOT_CONFIRMED_INTRO, PRIVACY_NOTE, TURNSTILE_ERROR } from '../../lib/orderCopy';
 import { priceCart, type PricedLine } from '../../lib/pricing';
 import type { FieldErrors } from '../../lib/validation';
 import type { OrderAppProps, OrderCreated, OrderDish, OrderPackage } from './types';
@@ -379,6 +379,12 @@ function OrderForm({ catalog, settings, packagesNote, turnstileSiteKey, minDate,
 					</div>
 					<p style="margin:14px 0 0;font-size:14px;line-height:1.55;color:#6E5646">
 						Sending a request does not confirm or charge your order. We confirm availability and the final price, then send payment instructions.
+					</p>
+					<p style="margin:8px 0 0;font-size:14px;line-height:1.55;color:#6E5646">
+						{PRIVACY_NOTE}{' '}
+						<a href="/privacy" style="color:#8A1F1A;font-weight:700">
+							Privacy
+						</a>
 					</p>
 				</form>
 			</section>

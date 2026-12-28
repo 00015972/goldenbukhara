@@ -1,0 +1,41 @@
+---
+import { env } from 'cloudflare:workers';
+import Footer from '../components/home/Footer.astro';
+import OrderHeader from '../components/order/OrderHeader.astro';
+import { getDb } from '../db/client';
+import Site from '../layouts/Site.astro';
+import { PRIVACY_NOTE } from '../lib/orderCopy';
+import { getPageBlocks } from '../server/repos/pageBlocks';
+
+export const prerender = false;
+
+const blocks = await getPageBlocks(getDb(env));
+const h2 = "margin:36px 0 10px;font-family:'Playfair Display',serif;font-weight:800;font-size:26px";
+const p = 'margin:0 0 14px;font-size:17px;line-height:1.7';
+---
+<Site title="Privacy · Golden Bukhara" description="How Golden Bukhara uses the details you give us when you request an order or leave a review.">
+<OrderHeader logoKey={blocks['site.logo']} />
+<main id="main">
+<article style="max-width:760px;margin:0 auto;padding:24px clamp(16px,4vw,48px) 90px">
+<h1 style="margin:0 0 18px;font-family:'Playfair Display',serif;font-weight:800;font-size:clamp(40px,5vw,60px);line-height:1.05">Privacy</h1>
+<p style={p}><strong>{PRIVACY_NOTE}</strong></p>
+
+<h2 style={h2}>What we collect</h2>
+<p style={p}>When you request an order, we keep your name, phone number, email address, the food you chose, your preferred date and time, your delivery address if you ask for delivery, and any special requests. When you leave a review, we keep your name, the dish or event you mention, and your review.</p>
+
+<h2 style={h2}>How we use it</h2>
+<p style={p}>We use your order details to confirm your order, arrange payment, collection or delivery, and contact you about it. New order requests are sent to us by Telegram and email so we see them quickly, and you get a copy by email. A review is published on this website only after we have read it, and only if you agreed to publication.</p>
+<p style={p}>We do not sell your details or use them for advertising.</p>
+
+<h2 style={h2}>Security checks and your browser</h2>
+<p style={p}>Our forms use Cloudflare Turnstile to check that a person, not a bot, is sending them. To limit abuse, we store a scrambled code made from your internet address, never the address itself. Your browser keeps your order basket on your device until you send it. We do not use tracking or advertising cookies.</p>
+
+<h2 style={h2}>How long we keep it</h2>
+<p style={p}>We keep order records while we need them for your order and our business records. We delete orders that are older than 24 months.</p>
+
+<h2 style={h2}>Your rights</h2>
+<p style={p}>Under the New Zealand Privacy Act 2020, you can ask to see the information we hold about you and ask us to correct it. When we contact you about your order, just ask, or ask us to delete your details once your order is finished.</p>
+</article>
+</main>
+<Footer logoKey={blocks['site.logo']} />
+</Site>

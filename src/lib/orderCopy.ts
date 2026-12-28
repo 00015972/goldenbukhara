@@ -27,3 +27,6 @@ export function describeFulfilment(fulfilment: 'collection' | 'delivery', date: 
 	const how = fulfilment === 'delivery' ? 'Delivery' : 'Collection';
 	return `${how} · ${formatNzDay(date)}${time ? ` at ${time}` : ''}`;
 }
+
+/** Shown by the order form and in the footer (spec §9). */
+export const PRIVACY_NOTE = 'We use your details only to handle your order.';
