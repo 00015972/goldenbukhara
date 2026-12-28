@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { getDb } from '../../db/client';
 import type { PricedLine } from '../../lib/pricing';
 import { priceCart } from '../../lib/pricing';
+import { TURNSTILE_ERROR } from '../../lib/orderCopy';
 import { checkMinimum, checkNotice } from '../../lib/rules';
 import { orderRequestSchema, zodToFieldErrors, type FieldErrors } from '../../lib/validation';
 import type { EmailSender } from '../notify/email';
@@ -40,7 +41,7 @@ export type CreateOrderResult =
 
 /** Order requests allowed per IP hash per hour (spec §7.2). */
 export const ORDER_RATE_LIMIT = 5;
-export const TURNSTILE_ERROR = 'Please complete the security check and try again.';
+export { TURNSTILE_ERROR };
 export const RATE_LIMIT_MESSAGE = 'Too many order requests from your connection. Please try again in an hour, or contact us directly.';
 
 const lineShape = orderRequestSchema.shape.lines;

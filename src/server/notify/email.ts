@@ -1,5 +1,6 @@
 import type { OrderWithLines } from '../repos/orders';
 import { escapeHtml } from '../../lib/html';
+import { ORDER_NOT_CONFIRMED_TEXT } from '../../lib/orderCopy';
 import { fulfilmentLine, lineText, subtotalLine } from './orderText';
 
 export { escapeHtml };
@@ -21,11 +22,19 @@ export type EmailEnv = {
 const SENDER_NAME = 'Golden Bukhara';
 
 /** Keeps messages in memory; used in tests and when EMAIL_PROVIDER is `fake`. */
+/**
+ * Records messages instead of sending them. With `log` on (EMAIL_PROVIDER=fake),
+ * each message is also printed, so a local order can be checked in the dev log.
+ * Never use the fake provider in production: nothing reaches the customer.
+ */
 export class FakeEmailSender implements EmailSender {
 	sent: EmailMessage[] = [];
 
+	constructor(private readonly log = false) {}
+
 	async send(m: EmailMessage): Promise<void> {
 		this.sent.push(m);
+		if (this.log) console.log(`[fake email] to ${m.to}: ${m.subject}\n${m.text}`);
 	}
 }
 
@@ -84,7 +93,7 @@ export function createEmailSender(env: EmailEnv, fetchImpl: typeof fetch = fetch
 			if (!env.EMAIL_API_KEY) throw new Error('EMAIL_PROVIDER is "resend" but EMAIL_API_KEY is not set');
 			return new ResendEmailSender(env.EMAIL_API_KEY, env.EMAIL_FROM, fetchImpl);
 		case 'fake':
-			return new FakeEmailSender();
+			return new FakeEmailSender(true);
 	}
 }
 
@@ -96,8 +105,7 @@ function htmlDocument(body: string): string {
 	return `<!DOCTYPE html><html><body style="font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#2E1C14">\n${body}\n</body></html>`;
 }
 
-export const ORDER_NOT_CONFIRMED_TEXT =
-	'Your order is not confirmed yet. We will check availability, quantities and delivery, then contact you to confirm the final price and send payment instructions. We start preparing your food once your order is confirmed and paid.';
+export { ORDER_NOT_CONFIRMED_TEXT };
 
 /** The customer's copy of their order request (spec §7). */
 export function customerOrderEmail(order: OrderWithLines): { subject: string; text: string; html: string } {

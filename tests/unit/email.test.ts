@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { FakeEmailSender, createEmailSender, customerOrderEmail, passwordResetEmail } from '../../src/server/notify/email';
 import { exampleOrder } from './order-fixture';
 
@@ -39,6 +39,15 @@ describe('createEmailSender', () => {
 		expect(sender).toBeInstanceOf(FakeEmailSender);
 		await sender.send(message);
 		expect((sender as FakeEmailSender).sent).toEqual([message]);
+	});
+
+	it('logs what the fake sender would send, so local orders can be checked', async () => {
+		const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+		const sender = createEmailSender({ EMAIL_PROVIDER: 'fake', EMAIL_FROM: 'orders@example.com', EMAIL_API_KEY: '' });
+		await sender.send(message);
+		expect(log).toHaveBeenCalledTimes(1);
+		expect(String(log.mock.calls[0][0])).toContain(`[fake email] to ${message.to}: ${message.subject}`);
+		log.mockRestore();
 	});
 
 	it('sends through the Cloudflare binding with the business name as sender', async () => {

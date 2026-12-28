@@ -221,6 +221,11 @@ export const seedPageBlocks: SeedPageBlock[] = [
 			'A main dish with pakhlava for dessert, for 3 or 5 people. Vegetarian packages use pumpkin or potato samsa; spinach & cheese is $2 extra per piece.',
 	},
 	{
+		key: 'order.packages_note',
+		kind: 'text',
+		value: 'Vegetarian packages use pumpkin or potato samsa; spinach & cheese is $2 extra per piece. Tell us your choice in special requests.',
+	},
+	{
 		key: 'ordering.body',
 		kind: 'rich_text',
 		value:
