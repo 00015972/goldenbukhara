@@ -13,6 +13,7 @@ Needs Node.js 22 or later. The project uses the Cloudflare CLI (`cf`, installed 
 npm ci
 cp .dev.vars.example .dev.vars   # fill in local values; never commit this file
 npm run db:migrate:local         # create the local D1 tables
+npm run db:seed:local            # add the menu, packages, settings and page texts (safe to rerun)
 npm run dev                      # http://localhost:4321
 ```
 

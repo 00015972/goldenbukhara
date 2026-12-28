@@ -15,7 +15,8 @@
     "typecheck": "npm run generate-types && astro check && tsc --noEmit",
     "lint": "eslint .",
     "test:e2e": "playwright test",
-    "db:migrate:local": "cf d1 migrations apply 00000000-0000-4000-8000-00000000db01 --local"
+    "db:migrate:local": "cf d1 migrations apply 00000000-0000-4000-8000-00000000db01 --local",
+    "db:seed:local": "node scripts/seed.ts > .cloudflare/seed.sql && cf d1 raw 00000000-0000-4000-8000-00000000db01 --local --sql=\"$(cat .cloudflare/seed.sql)\""
   },
   "dependencies": {
     "@astrojs/cloudflare": "^15.0.0",
