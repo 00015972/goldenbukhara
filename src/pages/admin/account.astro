@@ -1,0 +1,74 @@
+---
+import { env } from 'cloudflare:workers';
+import { z } from 'zod';
+import { getDb } from '../../db/client';
+import Admin from '../../layouts/Admin.astro';
+import { hashPassword, verifyPassword } from '../../server/auth/password';
+import { newPasswordError } from '../../server/auth/passwordRules';
+import { createSession, destroyUserSessions } from '../../server/auth/session';
+import { getUserByEmail, getUserById, setUserEmail, setUserPassword } from '../../server/repos/users';
+
+export const prerender = false;
+
+const db = getDb(env);
+const admin = Astro.locals.admin!;
+let user = (await getUserById(db, admin.userId))!;
+let error = '';
+let ok = '';
+
+if (Astro.request.method === 'POST') {
+	const form = await Astro.request.formData();
+	const current = String(form.get('current') ?? '').slice(0, 256);
+	const now = new Date();
+	if (!(await verifyPassword(current, user.passwordHash))) {
+		error = 'Your current password is incorrect.';
+	} else if (form.get('action') === 'email') {
+		const email = z.email().max(254).safeParse(String(form.get('email') ?? '').trim().toLowerCase());
+		const taken = email.success ? await getUserByEmail(db, email.data) : undefined;
+		if (!email.success) error = 'Please enter a valid email address.';
+		else if (taken && taken.id !== user.id) error = 'That email is already used by another account.';
+		else {
+			await setUserEmail(db, user.id, email.data, now);
+			ok = 'Your email has been changed.';
+		}
+	} else {
+		const password = String(form.get('password') ?? '');
+		error = newPasswordError(password, String(form.get('confirm') ?? '')) ?? '';
+		if (!error) {
+			await setUserPassword(db, user.id, await hashPassword(password), now);
+			// Sign out other devices, then keep this one signed in with a fresh session.
+			await destroyUserSessions(db, user.id);
+			const { cookie } = await createSession(db, user.id, now);
+			return new Response(null, { status: 303, headers: { Location: '/admin/account?changed=password', 'Set-Cookie': cookie } });
+		}
+	}
+	if (error) Astro.response.status = 400;
+	user = (await getUserById(db, admin.userId))!;
+}
+if (Astro.url.searchParams.get('changed') === 'password') ok = 'Your password has been changed. Other devices were signed out.';
+---
+<Admin title="Account">
+<h1>Account</h1>
+{error && <p class="gba-error" role="alert">{error}</p>}
+{ok && <p class="gba-ok" role="status">{ok}</p>}
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px">
+<form method="post" class="gba-card" novalidate>
+<h2 style="margin-top:0">Email</h2>
+<input type="hidden" name="_csrf" value={admin.csrf} />
+<input type="hidden" name="action" value="email" />
+<div class="gba-field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="username" required value={user.email} /></div>
+<div class="gba-field"><label for="current-e">Current password</label><input id="current-e" name="current" type="password" autocomplete="current-password" required /></div>
+<button type="submit" class="gba-btn">Save email</button>
+</form>
+<form method="post" class="gba-card" novalidate>
+<h2 style="margin-top:0">Password</h2>
+<input type="hidden" name="_csrf" value={admin.csrf} />
+<input type="hidden" name="action" value="password" />
+<div class="gba-field"><label for="current-p">Current password</label><input id="current-p" name="current" type="password" autocomplete="current-password" required /></div>
+<div class="gba-field"><label for="password">New password</label><input id="password" name="password" type="password" autocomplete="new-password" minlength="10" required /></div>
+<div class="gba-field"><label for="confirm">New password again</label><input id="confirm" name="confirm" type="password" autocomplete="new-password" minlength="10" required /></div>
+<p class="gba-hint">At least 10 characters. Changing it signs out your other devices.</p>
+<button type="submit" class="gba-btn">Save password</button>
+</form>
+</div>
+</Admin>

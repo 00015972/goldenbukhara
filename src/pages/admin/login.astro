@@ -1,0 +1,40 @@
+---
+import { env } from 'cloudflare:workers';
+import { getDb } from '../../db/client';
+import Admin from '../../layouts/Admin.astro';
+import { attemptLogin, LOGIN_INVALID, LOGIN_LOCKED } from '../../server/auth/login';
+import { createSession } from '../../server/auth/session';
+import { hashIp } from '../../server/security/ipHash';
+
+export const prerender = false;
+
+let error = '';
+let email = '';
+if (Astro.request.method === 'POST') {
+	const form = await Astro.request.formData();
+	email = String(form.get('email') ?? '').slice(0, 254);
+	const password = String(form.get('password') ?? '').slice(0, 256);
+	const db = getDb(env);
+	const now = new Date();
+	const ipHash = await hashIp(Astro.request.headers.get('CF-Connecting-IP') ?? '', env.IP_HASH_SALT);
+	const result = await attemptLogin(db, email, password, ipHash, now);
+	if (result.ok) {
+		const { cookie } = await createSession(db, result.userId, now);
+		return new Response(null, { status: 303, headers: { Location: '/admin/orders', 'Set-Cookie': cookie } });
+	}
+	error = result.reason === 'locked' ? LOGIN_LOCKED : LOGIN_INVALID;
+	Astro.response.status = result.reason === 'locked' ? 429 : 401;
+}
+---
+<Admin title="Sign in" bare>
+<div class="gba-narrow">
+<h1>Sign in</h1>
+<form method="post" class="gba-card" novalidate>
+{error && <p class="gba-error" role="alert">{error}</p>}
+<div class="gba-field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="username" required value={email} /></div>
+<div class="gba-field"><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required /></div>
+<button type="submit" class="gba-btn">Sign in</button>
+<p style="margin:18px 0 0"><a href="/admin/forgot">Forgot password?</a></p>
+</form>
+</div>
+</Admin>

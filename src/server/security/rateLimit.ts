@@ -1,4 +1,4 @@
-export type RateBucket = 'order' | 'review' | 'login';
+export type RateBucket = 'order' | 'review' | 'login' | 'reset';
 
 /**
  * Allows at most `limit` requests per IP hash and bucket within `windowSeconds`.
