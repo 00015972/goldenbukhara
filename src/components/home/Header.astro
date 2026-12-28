@@ -1,0 +1,30 @@
+---
+import { mediaUrl } from '../../lib/media';
+
+interface Props {
+	logoKey: string | null | undefined;
+	/** The Reviews link appears only when the Reviews section is shown. */
+	showReviews: boolean;
+}
+
+const { logoKey, showReviews } = Astro.props;
+const logo = mediaUrl(logoKey);
+const link = 'text-decoration:none;color:#2E1C14;padding:12px 0';
+---
+<header>
+<nav aria-label="Main" style="max-width:1320px;margin:0 auto;padding:16px clamp(16px,4vw,48px);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px">
+<a href="/" style="display:flex;align-items:center;gap:12px;text-decoration:none">
+{logo && <img src={logo} alt="Golden Bukhara logo" style="width:58px;height:58px;border-radius:50%;object-fit:cover" />}
+<span style="font-family:'Playfair Display',serif;font-weight:800;font-size:24px;color:#2E1C14">Golden Bukhara</span>
+</a>
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 26px;font-weight:700;font-size:16px">
+<a href="/#story-h" style={link}>Our Story</a>
+<a href="/#history-h" style={link}>History</a>
+<a href="/#menu-h" style={link}>Menu</a>
+<a href="/#packages-h" style={link}>Family packages</a>
+{showReviews && <a href="/#reviews-h" style={link}>Reviews</a>}
+<a href="/#order-h" style={link}>Ordering &amp; Catering</a>
+<a href="/order" style="text-decoration:none;display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:999px;background:#B3302A;color:#FFF5E6">Build your order</a>
+</div>
+</nav>
+</header>

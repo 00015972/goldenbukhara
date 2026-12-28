@@ -1,0 +1,27 @@
+---
+import { renderLimitedMarkdown } from '../../lib/markdown';
+import Photo from '../common/Photo.astro';
+
+interface Props {
+	blocks: Record<string, string>;
+}
+
+const { blocks } = Astro.props;
+---
+<section id="story-h" style="padding:120px 0 110px">
+<div style="max-width:1320px;margin:0 auto;padding:0 clamp(16px,4vw,48px);display:flex;flex-wrap:wrap;align-items:center;gap:56px 80px">
+<div class="gbh-rv" style="flex:1.1 1 460px;min-width:0">
+<h2 style="margin:0 0 28px;font-family:'Playfair Display',serif;font-weight:800;font-size:clamp(40px,4.8vw,66px);line-height:1.02">{blocks['story.title']}</h2>
+<div class="gbh-md" style="margin:0 0 32px;font-size:18px;line-height:1.8" set:html={renderLimitedMarkdown(blocks['story.body'] ?? '')} />
+{blocks['story.highlight'] && <p style="margin:0;font-family:'Playfair Display',serif;font-style:italic;font-weight:700;font-size:clamp(24px,2.6vw,34px);line-height:1.35"><span class="gbh-hl">{blocks['story.highlight']}</span></p>}
+</div>
+<div style="flex:1 1 400px;min-width:0;position:relative;aspect-ratio:1 / 1.02">
+<div class="gbh-tile gbh-bob" style="position:absolute;left:0;top:0;width:64%;height:68%;border:10px solid #FFFFFF;--r:-4deg">
+<Photo photoKey={blocks['story.photo_samsa']} alt="Freshly baked samsa on a tray" style="object-position:50% 30%" />
+</div>
+<div class="gbh-tile gbh-bob" style="position:absolute;right:0;bottom:0;width:60%;height:62%;border:10px solid #FFFFFF;--r:5deg;animation-delay:-3s">
+<Photo photoKey={blocks['story.photo_mantu']} alt="Mantu on a painted Uzbek plate" style="object-position:50% 60%" />
+</div>
+</div>
+</div>
+</section>

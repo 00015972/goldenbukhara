@@ -1,0 +1,70 @@
+---
+/** Fire glow, flame tongues and rising embers over the kazan photo (design/round3, hero and History). */
+interface Props {
+	variant: 'hero' | 'history';
+}
+
+const { variant } = Astro.props;
+
+const flames = [
+	'left:4%;width:24%;animation-duration:1.3s;animation-delay:0s',
+	'left:20%;width:30%;animation-duration:1.6s;animation-delay:-0.4s',
+	'left:38%;width:36%;animation-duration:1.2s;animation-delay:-0.8s',
+	'left:56%;width:32%;animation-duration:1.5s;animation-delay:-0.2s',
+	'left:74%;width:26%;animation-duration:1.35s;animation-delay:-0.6s',
+];
+
+const embers = {
+	hero: {
+		rise: '-300px',
+		spans: [
+			'left:6%;--dx:24px;animation-delay:0.0s;animation-duration:4.2s',
+			'left:16%;--dx:-20px;animation-delay:0.52s;animation-duration:5.2s',
+			'left:26%;--dx:32px;animation-delay:0.76s;animation-duration:3.8s',
+			'left:35%;--dx:-28px;animation-delay:1.44s;animation-duration:4.8s',
+			'left:45%;--dx:16px;animation-delay:1.76s;animation-duration:4.4s',
+			'left:55%;--dx:-12px;animation-delay:2.8s;animation-duration:5.6s',
+			'left:65%;--dx:28px;animation-delay:2.4s;animation-duration:4s',
+			'left:74%;--dx:-24px;animation-delay:3.5s;animation-duration:5s',
+			'left:84%;--dx:20px;animation-delay:2.88s;animation-duration:3.6s',
+			'left:94%;--dx:-30px;animation-delay:4.14s;animation-duration:4.6s',
+			'left:12%;width:6px;height:6px;--dx:-26px;animation-delay:1.7s;animation-duration:3.4s',
+			'left:23%;width:10px;height:10px;--dx:18px;animation-delay:2.27s;animation-duration:4.6s',
+			'left:35%;width:7px;height:7px;--dx:-14px;animation-delay:2.67s;animation-duration:3.9s',
+			'left:46%;width:9px;height:9px;--dx:30px;animation-delay:3.61s;animation-duration:5.1s',
+			'left:58%;width:6px;height:6px;--dx:-22px;animation-delay:3.5s;animation-duration:3.6s',
+			'left:69%;width:8px;height:8px;--dx:12px;animation-delay:4.39s;animation-duration:4.3s',
+			'left:81%;width:10px;height:10px;--dx:-30px;animation-delay:5.38s;animation-duration:4.9s',
+			'left:92%;width:7px;height:7px;--dx:24px;animation-delay:4.94s;animation-duration:3.7s',
+		],
+	},
+	history: {
+		rise: '-380px',
+		spans: [
+			'left:6%;--dx:24px;animation-delay:0.0s;animation-duration:4.2s',
+			'left:14%;--dx:-20px;animation-delay:0.43s;animation-duration:5.2s',
+			'left:22%;--dx:32px;animation-delay:0.63s;animation-duration:3.8s',
+			'left:30%;--dx:-28px;animation-delay:1.2s;animation-duration:4.8s',
+			'left:38%;--dx:16px;animation-delay:1.47s;animation-duration:4.4s',
+			'left:46%;--dx:-12px;animation-delay:2.33s;animation-duration:5.6s',
+			'left:54%;--dx:28px;animation-delay:2.0s;animation-duration:4s',
+			'left:62%;--dx:-24px;animation-delay:2.92s;animation-duration:5s',
+			'left:70%;--dx:20px;animation-delay:2.4s;animation-duration:3.6s',
+			'left:78%;--dx:-30px;animation-delay:3.45s;animation-duration:4.6s',
+			'left:86%;--dx:14px;animation-delay:4.5s;animation-duration:5.4s',
+			'left:94%;--dx:-18px;animation-delay:3.85s;animation-duration:4.2s',
+			'left:10%;width:6px;height:6px;--dx:-26px;animation-delay:1.7s;animation-duration:3.4s',
+			'left:21%;width:10px;height:10px;--dx:18px;animation-delay:2.27s;animation-duration:4.6s',
+			'left:33%;width:7px;height:7px;--dx:-14px;animation-delay:2.67s;animation-duration:3.9s',
+			'left:44%;width:9px;height:9px;--dx:30px;animation-delay:3.61s;animation-duration:5.1s',
+			'left:56%;width:6px;height:6px;--dx:-22px;animation-delay:3.5s;animation-duration:3.6s',
+			'left:67%;width:8px;height:8px;--dx:12px;animation-delay:4.39s;animation-duration:4.3s',
+			'left:79%;width:10px;height:10px;--dx:-30px;animation-delay:5.38s;animation-duration:4.9s',
+			'left:90%;width:7px;height:7px;--dx:24px;animation-delay:4.94s;animation-duration:3.7s',
+		],
+	},
+}[variant];
+---
+<div class="gbh-fire" aria-hidden="true"></div>
+<div class="gbh-flames" aria-hidden="true">{flames.map((style) => <span style={style}></span>)}</div>
+<div class="gbh-embers" aria-hidden="true" style={`--rise:${embers.rise}`}>{embers.spans.map((style) => <span style={style}></span>)}</div>

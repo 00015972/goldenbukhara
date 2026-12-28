@@ -29,7 +29,7 @@ export const seedMenuItems: SeedMenuItem[] = [
 		name: 'Oshi Sofi',
 		subtitle: 'Bukharian Plov',
 		description:
-			'A distinctive Bukhara-style plov made with tender beef, fragrant rice, carrots, onions, chickpeas, raisins, cumin and saffron. The meat and rice are prepared separately before being gently layered and steamed together. Often regarded as a lighter style of plov, while remaining wonderfully fragrant and satisfying.\n\nServed with fresh tomato, cucumber and onion salad.',
+			'A distinctive Bukhara-style plov made with tender beef, fragrant rice, carrots, onions, chickpeas, raisins, cumin and saffron. The meat and rice are prepared separately before being gently layered and steamed together. Often regarded as a lighter style of plov, while remaining wonderfully fragrant and satisfying.\n\n**Served with fresh tomato, cucumber and onion salad.**',
 		shortDescription:
 			'Traditional rice pilaf with tender beef, carrots and raisins, served with fresh tomato, cucumber and onion salad.',
 		priceCents: 1500,
@@ -223,15 +223,30 @@ export const seedPageBlocks: SeedPageBlock[] = [
 	{
 		key: 'ordering.body',
 		kind: 'rich_text',
-		value: [
+		value:
 			'Our menu may change depending on the market, festival or season. Follow Golden Bukhara for the latest menu, event locations and ordering information.',
-			'Pre-orders and catering enquiries are welcome.',
-		].join('\n\n'),
 	},
+	{ key: 'ordering.highlight', kind: 'text', value: 'Pre-orders and catering enquiries are welcome.' },
 	{
 		key: 'allergen.body',
 		kind: 'rich_text',
 		value:
 			'Please tell us about any food allergies or dietary requirements before ordering. Our food is prepared in a shared commercial kitchen, so we cannot guarantee the complete absence of allergen cross-contact.',
 	},
+	// Photos that belong to the page rather than to a dish. Values are R2 keys,
+	// empty until scripts/upload-media.ts or the admin Content page sets them.
+	...[
+		'site.logo',
+		'hero.photo_plov',
+		'hero.photo_kazan',
+		'hero.photo_mantu',
+		'hero.photo_samsa',
+		'hero.photo_salad',
+		'story.photo_samsa',
+		'story.photo_mantu',
+		'history.photo_kazan',
+		'history.photo_deg_side',
+		'history.photo_deg_top',
+		'menu.photo_samsa',
+	].map((key): SeedPageBlock => ({ key, kind: 'image', value: '' })),
 ];

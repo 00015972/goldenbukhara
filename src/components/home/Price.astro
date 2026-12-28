@@ -1,0 +1,14 @@
+---
+import { formatNzd } from '../../lib/money';
+
+interface Props {
+	cents: number;
+	unitLabel: string;
+	size: 'large' | 'small';
+}
+
+const { cents, unitLabel, size } = Astro.props;
+const big = size === 'large' ? 'font-size:28px' : 'font-size:20px;white-space:nowrap';
+const small = size === 'large' ? 'font-size:15px' : 'font-size:14px';
+---
+<span style={`font-family:'Playfair Display',serif;font-weight:800;${big}`}>{formatNzd(cents)} <span style={`font-family:Manrope,sans-serif;font-weight:500;${small};color:#6E5646`}>{unitLabel === 'portion' ? '/ portion' : unitLabel}</span></span>

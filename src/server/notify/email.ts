@@ -1,5 +1,8 @@
 import type { OrderWithLines } from '../repos/orders';
+import { escapeHtml } from '../../lib/html';
 import { fulfilmentLine, lineText, subtotalLine } from './orderText';
+
+export { escapeHtml };
 
 export type EmailMessage = { to: string; subject: string; text: string; html: string; replyTo?: string };
 
@@ -83,10 +86,6 @@ export function createEmailSender(env: EmailEnv, fetchImpl: typeof fetch = fetch
 		case 'fake':
 			return new FakeEmailSender();
 	}
-}
-
-export function escapeHtml(text: string): string {
-	return text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c);
 }
 
 function htmlParagraphs(paragraphs: string[]): string {
