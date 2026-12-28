@@ -21,6 +21,8 @@ export default defineConfig(({ mode }) => {
 			compatibilityDate: '2026-12-17',
 			compatibilityFlags: ['nodejs_compat', 'global_fetch_strictly_public'],
 			entrypoint,
+			// The live site's address. Deploying with a custom domain also turns the *.workers.dev address off.
+			domains: production ? ['goldenbukhara.nz'] : [],
 			env: {
 				ASSETS: bindings.assets(),
 				DB: bindings.d1(mode === 'production' ? { name: 'goldenbukhara-db' } : { name: 'goldenbukhara-db', id: LOCAL_DB_ID }),
