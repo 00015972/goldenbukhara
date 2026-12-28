@@ -94,6 +94,17 @@ describe('createEmailSender', () => {
 		expect(calls[0].init?.signal).toBeInstanceOf(AbortSignal); // gives up instead of hanging the background task
 	});
 
+	it('calls fetch without a `this`, which the Workers runtime rejects as an illegal invocation', async () => {
+		const receivers: unknown[] = [];
+		const strictFetch = async function (this: unknown) {
+			receivers.push(this);
+			return Response.json({ id: 'email-id' });
+		} as typeof fetch;
+		const sender = createEmailSender({ EMAIL_PROVIDER: 'resend', EMAIL_FROM: 'orders@example.com', EMAIL_API_KEY: 're_key' }, strictFetch);
+		await sender.send(message);
+		expect(receivers).toEqual([undefined]);
+	});
+
 	it('throws when Resend refuses the message', async () => {
 		const fakeFetch: typeof fetch = async () => Response.json({ message: 'Invalid from' }, { status: 422 });
 		const sender = createEmailSender({ EMAIL_PROVIDER: 'resend', EMAIL_FROM: 'orders@example.com', EMAIL_API_KEY: 're_key' }, fakeFetch);
