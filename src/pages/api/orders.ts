@@ -3,8 +3,8 @@ import { env } from 'cloudflare:workers';
 import { getDb } from '../../db/client';
 import { jsonResponse, readJson } from '../../server/http';
 import { createEmailSender } from '../../server/notify/email';
-import { sendTelegram } from '../../server/notify/telegram';
 import { createOrderRequest } from '../../server/orders/createOrder';
+import { telegramSender } from '../../server/orders/liveAlerts';
 import { getSettings } from '../../server/repos/settings';
 import { verifyTurnstile } from '../../server/security/turnstile';
 
@@ -28,10 +28,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
 		verify: (token) => verifyTurnstile(token, env.TURNSTILE_SECRET, ip),
 		waitUntil: (p) => locals.cfContext.waitUntil(p),
 		email: createEmailSender(env),
-		telegram: async (text) => {
-			if (!settings.telegramChatId) throw new Error('Telegram chat ID is not set in Order rules');
-			await sendTelegram(env.TELEGRAM_BOT_TOKEN, settings.telegramChatId, text);
-		},
+		telegram: telegramSender(env, settings),
 	});
 	return jsonResponse(result.body, result.status);
 };

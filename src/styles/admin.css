@@ -22,3 +22,24 @@
 .gba-ok{margin:0 0 16px;padding:12px 14px;border-radius:12px;background:#D8EFE5;color:#1B5A47;font-weight:700}
 .gba-hint{font-size:14px;color:#6E5646}
 .gba :focus-visible{outline:3px solid #E3961B;outline-offset:2px}
+.gba-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:0 14px;align-items:end}
+.gba-filter-actions{display:flex;gap:10px;margin:0 0 16px}
+.gba-orders{list-style:none;margin:20px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.gba-order{display:flex;flex-direction:column;gap:6px}
+.gba-order-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.gba-order-number{font-family:'Playfair Display',serif;font-weight:800;font-size:22px;color:#2E1C14}
+.gba-order-name{margin:0;font-weight:700;font-size:17px}
+.gba-order-foot{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:8px 0 0;padding-top:10px;border-top:1px solid #F1E2CB}
+.gba-status{padding:3px 11px;border-radius:999px;font-size:13px;font-weight:700;background:#F1E2CB;color:#2E1C14}
+.gba-status-new{background:#B3302A;color:#FFF5E6}
+.gba-status-confirmed{background:#F7C766}
+.gba-status-paid{background:#D8EFE5;color:#1B5A47}
+.gba-status-cancelled{background:#E8E1D8;color:#5E4A3C}
+.gba-badge-alert{padding:3px 11px;border-radius:999px;font-size:13px;font-weight:700;background:#FFFFFF;color:#8A1F1A;border:2px solid #B3302A}
+.gba-detail{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+@media (max-width:700px){.gba-detail{grid-template-columns:1fr}}
+.gba-lines{list-style:none;margin:0;padding:0}
+.gba-lines li{display:grid;grid-template-columns:1fr auto auto;gap:4px 14px;padding:10px 0;border-bottom:1px solid #F1E2CB}
+.gba-h3{margin:18px 0 6px;font-size:16px}
+.gba-contact{display:flex;flex-wrap:wrap;gap:10px}
+.gba-alerts{margin:0 0 12px;padding-left:20px}

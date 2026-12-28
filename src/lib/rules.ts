@@ -40,6 +40,17 @@ const NEXT: Record<OrderStatus, OrderStatus[]> = {
 };
 
 /** The statuses an order may move to from `s`. */
+/** How each status is shown in the admin panel. */
+export const STATUS_LABEL: Record<OrderStatus, string> = {
+	new: 'New',
+	confirmed: 'Confirmed',
+	paid: 'Paid',
+	completed: 'Completed',
+	cancelled: 'Cancelled',
+};
+
+export const ORDER_STATUSES = Object.keys(STATUS_LABEL) as OrderStatus[];
+
 export function nextStatuses(s: OrderStatus): OrderStatus[] {
 	return [...NEXT[s]];
 }

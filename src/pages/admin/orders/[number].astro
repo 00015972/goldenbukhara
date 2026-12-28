@@ -1,0 +1,125 @@
+---
+import { env } from 'cloudflare:workers';
+import { getDb } from '../../../db/client';
+import Admin from '../../../layouts/Admin.astro';
+import { formatNzd } from '../../../lib/money';
+import { describeFulfilment } from '../../../lib/orderCopy';
+import { nextStatuses, STATUS_LABEL, type OrderStatus } from '../../../lib/rules';
+import { nzStamp, telHref } from '../../../server/admin/format';
+import { applyOrderAction, NOTES_MAX, SAVED_MESSAGE } from '../../../server/admin/orderActions';
+import { sendOrderAlerts } from '../../../server/orders/alerts';
+import { liveAlertDeps } from '../../../server/orders/liveAlerts';
+import { getOrderByNumber } from '../../../server/repos/orders';
+import { getSettings } from '../../../server/repos/settings';
+
+export const prerender = false;
+
+const db = getDb(env);
+const csrf = Astro.locals.admin?.csrf ?? '';
+const number = Astro.params.number ?? '';
+let order = await getOrderByNumber(db, number);
+let error = '';
+let confirmCancel = false;
+
+if (order && Astro.request.method === 'POST') {
+	const result = await applyOrderAction(order, await Astro.request.formData(), {
+		db,
+		resendAlerts: async (id) => sendOrderAlerts(id, liveAlertDeps(env, await getSettings(db))),
+	});
+	if (result.kind === 'saved') return Astro.redirect(`/admin/orders/${order.number}?saved=${result.key}`, 303);
+	if (result.kind === 'confirm-cancel') confirmCancel = true;
+	else {
+		error = result.message;
+		Astro.response.status = 400;
+	}
+	order = await getOrderByNumber(db, number);
+}
+if (!order) Astro.response.status = 404;
+
+const saved = SAVED_MESSAGE[Astro.url.searchParams.get('saved') ?? ''];
+const status = (order?.status ?? 'new') as OrderStatus;
+const buttonLabel = (s: OrderStatus) => (s === 'cancelled' ? 'Cancel' : STATUS_LABEL[s]);
+---
+<Admin title={order ? `Order ${order.number}` : 'Order not found'}>
+<p style="margin:0 0 12px"><a href="/admin/orders">← All orders</a></p>
+{!order ? (
+<h1>Order not found</h1>
+) : (
+<>
+<div class="gba-order-head" style="margin-bottom:16px">
+<h1 style="margin:0">{order.number}</h1>
+<span class={`gba-status gba-status-${order.status}`}>{STATUS_LABEL[status]}</span>
+{order.alertError && <span class="gba-badge-alert">Alert not sent</span>}
+</div>
+{saved && <p class="gba-ok" role="status">{saved}</p>}
+{error && <p class="gba-error" role="alert">{error}</p>}
+
+{confirmCancel && (
+<form method="post" class="gba-card" style="margin-bottom:20px;border:2px solid #B3302A">
+<input type="hidden" name="_csrf" value={csrf} />
+<input type="hidden" name="_action" value="status" />
+<input type="hidden" name="status" value="cancelled" />
+<input type="hidden" name="confirm" value="yes" />
+<p style="margin:0 0 14px;font-weight:700">Cancel order {order.number}? This cannot be undone.</p>
+<button type="submit" class="gba-btn">Yes, cancel order</button> <a href={`/admin/orders/${order.number}`} class="gba-btn secondary">Keep order</a>
+</form>
+)}
+
+<div class="gba-detail">
+<section class="gba-card" aria-labelledby="lines-h">
+<h2 id="lines-h" style="margin-top:0">Order</h2>
+<ul class="gba-lines">
+{order.lines.map((l) => <li><span>{l.quantity} × {l.nameSnapshot}</span><span class="gba-hint">{formatNzd(l.unitPriceCents)} each</span><strong>{formatNzd(l.lineTotalCents)}</strong></li>)}
+</ul>
+<p class="gba-order-foot"><span>Subtotal</span><strong>{formatNzd(order.subtotalCents)}</strong></p>
+<p style="margin:14px 0 0;font-weight:700">{describeFulfilment(order.fulfilment, order.preferredDate, order.preferredTime)}</p>
+{order.deliveryAddress && <p style="margin:6px 0 0">Address: {order.deliveryAddress}</p>}
+{order.specialRequests && (<><h3 class="gba-h3">Special requests</h3><p style="margin:0;white-space:pre-line">{order.specialRequests}</p></>)}
+<p class="gba-hint" style="margin:14px 0 0">Received {nzStamp(order.createdAt)}</p>
+</section>
+
+<section class="gba-card" aria-labelledby="cust-h">
+<h2 id="cust-h" style="margin-top:0">Customer</h2>
+<p style="margin:0 0 12px;font-weight:700;font-size:18px">{order.customerName}</p>
+<div class="gba-contact">
+<a class="gba-btn" href={telHref(order.customerPhone)}>Call {order.customerPhone}</a>
+<a class="gba-btn secondary" href={`mailto:${order.customerEmail}`}>Email {order.customerEmail}</a>
+</div>
+
+<h2 id="status-h">Status</h2>
+{nextStatuses(status).length === 0 ? (
+<p class="gba-hint" style="margin:0">This order is {STATUS_LABEL[status].toLowerCase()}. No further changes.</p>
+) : (
+<form method="post" class="gba-contact" aria-labelledby="status-h">
+<input type="hidden" name="_csrf" value={csrf} />
+<input type="hidden" name="_action" value="status" />
+{nextStatuses(status).map((s) => <button type="submit" name="status" value={s} class={s === 'cancelled' ? 'gba-btn secondary' : 'gba-btn'}>{buttonLabel(s)}</button>)}
+</form>
+)}
+<p class="gba-hint">Changing the status does not message the customer.</p>
+
+<h2 id="alert-h">Alerts</h2>
+<ul class="gba-alerts">
+<li>Telegram alert: {order.telegramSentAt ? `sent ${nzStamp(order.telegramSentAt)}` : 'not sent'}</li>
+<li>Customer email: {order.customerEmailSentAt ? `sent ${nzStamp(order.customerEmailSentAt)}` : 'not sent'}</li>
+</ul>
+{order.alertError && <p class="gba-error">{order.alertError}</p>}
+{(!order.telegramSentAt || !order.customerEmailSentAt) && (
+<form method="post">
+<input type="hidden" name="_csrf" value={csrf} />
+<button type="submit" name="_action" value="resend-alert" class="gba-btn secondary">Resend alert</button>
+</form>
+)}
+
+<h2 id="notes-h">Private notes</h2>
+<form method="post">
+<input type="hidden" name="_csrf" value={csrf} />
+<input type="hidden" name="_action" value="notes" />
+<div class="gba-field"><label for="notes">Only you can see these</label><textarea id="notes" name="notes" maxlength={NOTES_MAX}>{order.ownerNotes ?? ''}</textarea></div>
+<button type="submit" class="gba-btn secondary">Save notes</button>
+</form>
+</section>
+</div>
+</>
+)}
+</Admin>

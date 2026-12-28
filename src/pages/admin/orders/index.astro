@@ -1,0 +1,88 @@
+---
+import { getDb } from '../../../db/client';
+import { env } from 'cloudflare:workers';
+import Admin from '../../../layouts/Admin.astro';
+import { formatNzd } from '../../../lib/money';
+import { describeFulfilment } from '../../../lib/orderCopy';
+import { ORDER_STATUSES, STATUS_LABEL, type OrderStatus } from '../../../lib/rules';
+import { deleteOldOrders } from '../../../server/admin/orderActions';
+import { nzStamp } from '../../../server/admin/format';
+import { listOrders } from '../../../server/repos/orders';
+
+export const prerender = false;
+
+const db = getDb(env);
+const csrf = Astro.locals.admin?.csrf ?? '';
+const params = Astro.url.searchParams;
+const isDate = (v: string | null) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : undefined);
+const statusParam = params.get('status');
+const filter = {
+	status: ORDER_STATUSES.includes(statusParam as OrderStatus) ? (statusParam as OrderStatus) : undefined,
+	from: isDate(params.get('from')),
+	to: isDate(params.get('to')),
+	q: (params.get('q') ?? '').slice(0, 80) || undefined,
+};
+
+let cleanup: Awaited<ReturnType<typeof deleteOldOrders>> | null = null;
+if (Astro.request.method === 'POST') {
+	const form = await Astro.request.formData();
+	if (form.get('_action') === 'delete-old') cleanup = await deleteOldOrders(db, new Date(), form.get('confirm') === 'yes');
+}
+
+const list = await listOrders(db, filter);
+---
+<Admin title="Orders">
+<h1>Orders</h1>
+<form method="get" class="gba-card gba-filters" role="search" aria-label="Filter orders">
+<div class="gba-field"><label for="f-q">Search</label><input id="f-q" name="q" type="text" placeholder="Number, name or phone" value={filter.q ?? ''} /></div>
+<div class="gba-field"><label for="f-status">Status</label>
+<select id="f-status" name="status"><option value="">All</option>{ORDER_STATUSES.map((s) => <option value={s} selected={filter.status === s}>{STATUS_LABEL[s]}</option>)}</select></div>
+<div class="gba-field"><label for="f-from">From date</label><input id="f-from" name="from" type="date" value={filter.from ?? ''} /></div>
+<div class="gba-field"><label for="f-to">To date</label><input id="f-to" name="to" type="date" value={filter.to ?? ''} /></div>
+<div class="gba-filter-actions"><button type="submit" class="gba-btn">Show</button><a href="/admin/orders" class="gba-btn secondary">Clear</a></div>
+</form>
+
+{list.length === 0 ? (
+<p class="gba-card" style="margin-top:20px">No orders match these filters.</p>
+) : (
+<ul class="gba-orders" aria-label="Orders">
+{list.map((o) => (
+<li class="gba-card gba-order">
+<div class="gba-order-head">
+<a href={`/admin/orders/${o.number}`} class="gba-order-number">{o.number}</a>
+<span class={`gba-status gba-status-${o.status}`}>{STATUS_LABEL[o.status as OrderStatus] ?? o.status}</span>
+{o.alertError && <span class="gba-badge-alert">Alert not sent</span>}
+</div>
+<p class="gba-order-name">{o.customerName}</p>
+<p class="gba-hint" style="margin:0">{describeFulfilment(o.fulfilment, o.preferredDate, o.preferredTime)}</p>
+<p class="gba-order-foot"><strong>{formatNzd(o.subtotalCents)}</strong><span class="gba-hint">Received {nzStamp(o.createdAt)}</span></p>
+</li>
+))}
+</ul>
+)}
+
+<section class="gba-card" style="margin-top:32px" aria-labelledby="old-h">
+<h2 id="old-h" style="margin-top:0">Delete old orders</h2>
+{cleanup?.kind === 'deleted' && <p class="gba-ok" role="status">{cleanup.count === 1 ? '1 order was deleted.' : `${cleanup.count} orders were deleted.`}</p>}
+{cleanup?.kind === 'confirm' ? (
+cleanup.count === 0 ? (
+<p style="margin:0">There are no orders from before {cleanup.before}.</p>
+) : (
+<form method="post">
+<input type="hidden" name="_csrf" value={csrf} />
+<input type="hidden" name="_action" value="delete-old" />
+<input type="hidden" name="confirm" value="yes" />
+<p class="gba-error" role="alert">Delete {cleanup.count === 1 ? '1 order' : `${cleanup.count} orders`} received before {cleanup.before}? This cannot be undone.</p>
+<button type="submit" class="gba-btn">Yes, delete them</button> <a href="/admin/orders" class="gba-btn secondary">Keep them</a>
+</form>
+)
+) : (
+<form method="post">
+<input type="hidden" name="_csrf" value={csrf} />
+<input type="hidden" name="_action" value="delete-old" />
+<p style="margin:0 0 14px">Orders older than 24 months hold customer details you no longer need. You will be asked to confirm.</p>
+<button type="submit" class="gba-btn secondary">Find orders older than 24 months</button>
+</form>
+)}
+</section>
+</Admin>

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, like, lt, lte, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, inArray, like, lt, lte, or, sql, type SQL } from 'drizzle-orm';
 import { nowIso, type Db } from '../../db/client';
 import { orderLines, orders } from '../../db/schema';
 import type { PricedLine } from '../../lib/pricing';
@@ -133,7 +133,8 @@ export async function listOrders(db: Db, f: OrderFilter = {}): Promise<OrderSumm
 		})
 		.from(orders)
 		.where(and(...conditions))
-		.orderBy(desc(orders.createdAt), desc(orders.id));
+		// New orders first, then the newest.
+		.orderBy(desc(sql`${orders.status} = 'new'`), desc(orders.createdAt), desc(orders.id));
 }
 
 export async function setOrderStatus(db: Db, id: number, status: OrderStatus): Promise<void> {
@@ -157,6 +158,11 @@ export async function markAlert(db: Db, id: number, field: 'telegram' | 'email',
 		.update(orders)
 		.set({ alertError: `${field}: ${error ?? 'failed'}`.slice(0, 500), updatedAt: now })
 		.where(eq(orders.id, id));
+}
+
+export async function countOrdersOlderThan(db: Db, isoDate: string): Promise<number> {
+	const [row] = await db.select({ n: count() }).from(orders).where(lt(orders.createdAt, isoDate));
+	return row?.n ?? 0;
 }
 
 /** Deletes orders created before `isoDate`, with their lines. Returns how many orders were deleted. */
