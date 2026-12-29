@@ -151,7 +151,7 @@ export const seedPackages: SeedPackage[] = [
 
 /** Ordering conditions shown on Home, each as "Label: value" (the brief's proposed terms, spec §14 item 4). */
 export const seedOrderConditions: string[] = [
-	'Minimum order: $50',
+	'Minimum order: NZ$50',
 	'Advance notice: At least 48 hours',
 	'Collection: Johnsonville, details after confirmation',
 	'Delivery: By arrangement, fee based on location',
@@ -218,12 +218,12 @@ export const seedPageBlocks: SeedPageBlock[] = [
 		key: 'packages.intro',
 		kind: 'text',
 		value:
-			'A main dish with pakhlava for dessert, for 3 or 5 people. Vegetarian packages use pumpkin or potato samsa; spinach & cheese is $2 extra per piece.',
+			'A main dish with pakhlava for dessert, for 3 or 5 people. Vegetarian packages use pumpkin or potato samsa; spinach & cheese is NZ$2 extra per piece.',
 	},
 	{
 		key: 'order.packages_note',
 		kind: 'text',
-		value: 'Vegetarian packages use pumpkin or potato samsa; spinach & cheese is $2 extra per piece. Tell us your choice in special requests.',
+		value: 'Vegetarian packages use pumpkin or potato samsa; spinach & cheese is NZ$2 extra per piece. Tell us your choice in special requests.',
 	},
 	{
 		key: 'ordering.body',

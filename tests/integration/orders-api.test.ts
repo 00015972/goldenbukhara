@@ -173,10 +173,10 @@ describe('createOrderRequest', () => {
 			body({ lines: [{ kind: 'item', id: ids.samsa, quantity: 2, priceCents: 1 }], subtotalCents: 2, fulfilment: 'collection' }),
 			h.deps,
 		);
-		// 2 × $7 = $14 is under the minimum, which proves the subtotal came from D1, not from the client's $0.02.
+		// 2 × NZ$7 = NZ$14 is under the minimum, which proves the subtotal came from D1, not from the client's NZ$0.02.
 		expect(result.status).toBe(400);
 		expect(result.body).toEqual({
-			errors: { lines: 'Orders of separate dishes need to be at least $50. Add more, or choose a family package.' },
+			errors: { lines: 'Orders of separate dishes need to be at least NZ$50. Add more, or choose a family package.' },
 		});
 	});
 

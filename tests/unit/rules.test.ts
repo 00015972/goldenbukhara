@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { checkMinimum, checkNotice, earliestOrderDate, nextStatuses, type RuleSettings } from '../../src/lib/rules';
 import { nzDateOf, nzLocalToUtc } from '../../src/lib/time';
 
-const MINIMUM_ERROR = 'Orders of separate dishes need to be at least $50. Add more, or choose a family package.';
+const MINIMUM_ERROR = 'Orders of separate dishes need to be at least NZ$50. Add more, or choose a family package.';
 const settings: RuleSettings = { minOrderCents: 5000, minOrderExemptWithPackage: true, noticeHours: 48 };
 
 describe('checkMinimum', () => {
@@ -24,7 +24,7 @@ describe('checkMinimum', () => {
 
 	it('builds the amount from minOrderCents', () => {
 		expect(checkMinimum(100, false, { ...settings, minOrderCents: 7550 })).toBe(
-			'Orders of separate dishes need to be at least $75.50. Add more, or choose a family package.',
+			'Orders of separate dishes need to be at least NZ$75.50. Add more, or choose a family package.',
 		);
 	});
 });

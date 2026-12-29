@@ -12,8 +12,8 @@ describe('customerOrderEmail', () => {
 		const email = customerOrderEmail(exampleOrder());
 		expect(email.subject).toBe('We received your order request GB-0042');
 		expect(email.text).toContain(NOT_CONFIRMED);
-		expect(email.text).toContain('2 × Beef Samsa ($7) = $14');
-		expect(email.text).toContain('Subtotal: $109');
+		expect(email.text).toContain('2 × Beef Samsa (NZ$7) = NZ$14');
+		expect(email.text).toContain('Subtotal: NZ$109');
 		expect(email.text).toContain('Collection · Sun 10 Jan 2027 at 12:30');
 		expect(email.html).toContain(NOT_CONFIRMED);
 	});

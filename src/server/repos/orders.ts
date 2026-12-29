@@ -152,8 +152,9 @@ export async function markAlert(db: Db, id: number, field: 'telegram' | 'email',
 	const now = nowIso();
 	if (ok) {
 		const sent = field === 'telegram' ? { telegramSentAt: now } : { customerEmailSentAt: now };
-		const clear = field === 'telegram' ? { alertError: null } : {};
-		await db.update(orders).set({ ...sent, ...clear, updatedAt: now }).where(eq(orders.id, id));
+		// The error of the alert just sent is out of date; the other alert's error still counts.
+		const alertError = sql`CASE WHEN ${orders.alertError} LIKE ${`${field}: %`} THEN NULL ELSE ${orders.alertError} END`;
+		await db.update(orders).set({ ...sent, alertError, updatedAt: now }).where(eq(orders.id, id));
 		return;
 	}
 	await db

@@ -161,14 +161,14 @@ describe('admin reviews', () => {
 });
 
 describe('admin order rules', () => {
-	it('a $40 minimum changes the order API error', async () => {
+	it('a NZ$40 minimum changes the order API error', async () => {
 		const res = await page(Rules, '/admin/rules', await rulesFields({ min_order: '40' }));
 		expect(res.status).toBe(303);
 		expect(res.headers.get('Location')).toBe('/admin/rules?saved=1');
 		expect((await getSettings(db())).minOrderCents).toBe(4000);
 		const result = await orderAttempt([]);
 		expect(result.status).toBe(400);
-		expect(JSON.stringify(result.body)).toContain('at least $40.');
+		expect(JSON.stringify(result.body)).toContain('at least NZ$40.');
 	});
 
 	it('pausing orders shows the message on /order and the API answers 409', async () => {

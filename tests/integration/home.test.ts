@@ -31,12 +31,12 @@ describe('Home page', () => {
 		expect(html).toContain('History');
 		expect(html).toContain('<em>Kampir Devor</em>');
 		expect(html).toContain('Oshi Sofi');
-		expect(html).toContain('$15');
+		expect(html).toContain('NZ$15');
 		for (const name of ['Bukharian Plov Feast', 'Mantu Feast', 'Beef Samsa &amp; Sweets', 'Vegetarian Samsa &amp; Sweets', 'Mixed Samsa &amp; Sweets']) {
 			expect(html).toContain(name);
 		}
-		expect(html).toContain('$57');
-		expect(html).toContain('$95');
+		expect(html).toContain('NZ$57');
+		expect(html).toContain('NZ$95');
 		expect(html).toContain('Catering and larger orders');
 		expect(html).toContain('href="/order"');
 	});

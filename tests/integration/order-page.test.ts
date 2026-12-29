@@ -30,8 +30,8 @@ describe('/order', () => {
 
 		expect(html).toContain('Build Your Own Order');
 		expect(html).toContain('Oshi Sofi');
-		expect(html).toContain('Add for 3 · $57');
-		expect(html).toContain('spinach &amp; cheese is $2 extra per piece');
+		expect(html).toContain('Add for 3 · NZ$57');
+		expect(html).toContain('spinach &amp; cheese is NZ$2 extra per piece');
 		expect(html).toMatch(new RegExp(`min="(${before}|${after})"`));
 		expect(html).toContain('Request order');
 	});

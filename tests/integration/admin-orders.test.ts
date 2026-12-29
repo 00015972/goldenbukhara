@@ -63,7 +63,7 @@ describe('order list', () => {
 		const html = await (await page(OrderList, '/admin/orders')).text();
 		expect(html).toContain('GB-0001');
 		expect(html).toContain('Aziza Karimova');
-		expect(html).toContain('$109');
+		expect(html).toContain('NZ$109');
 		expect(html).toContain('href="/admin/orders/GB-0001"');
 	});
 

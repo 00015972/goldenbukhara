@@ -221,7 +221,7 @@ describe('admin packages', () => {
 		const html = await (await page(PackageList, '/admin/packages')).text();
 		const feast = await pack('bukharian-plov-feast');
 		expect(html).toContain('Bukharian Plov Feast');
-		expect(html).toContain('$57');
+		expect(html).toContain('NZ$57');
 		expect(html).toContain(`href="/admin/packages/${feast.id}"`);
 	});
 
@@ -231,8 +231,8 @@ describe('admin packages', () => {
 		expect(res.status).toBe(303);
 		expect(res.headers.get('Location')).toBe('/admin/packages?saved=package');
 		expect((await pack('bukharian-plov-feast')).priceFor5Cents).toBe(9900);
-		expect(await render(Home)).toContain('$99');
-		expect(await render(OrderPage)).toContain('Add for 5 · $99');
+		expect(await render(Home)).toContain('NZ$99');
+		expect(await render(OrderPage)).toContain('Add for 5 · NZ$99');
 	});
 
 	it('rejects a bad For 3 price', async () => {
