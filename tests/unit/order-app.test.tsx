@@ -67,15 +67,15 @@ describe('OrderApp quantities and packages', () => {
 
 		expect(less.disabled).toBe(false);
 		expect(within(summary()).getByText('Beef Samsa')).toBeTruthy();
-		expect(within(summary()).getByText('1 × $7')).toBeTruthy();
-		expect(subtotal()).toBe('$7');
+		expect(within(summary()).getByText('1 × NZ$7')).toBeTruthy();
+		expect(subtotal()).toBe('NZ$7');
 	});
 
 	it('adds a family package for 3 as its own line', () => {
 		render(<OrderApp {...props()} />);
-		fireEvent.click(screen.getByRole('button', { name: 'Add for 3 · $57' }));
+		fireEvent.click(screen.getByRole('button', { name: 'Add for 3 · NZ$57' }));
 		expect(within(summary()).getByText('Bukharian Plov Feast, for 3')).toBeTruthy();
-		expect(subtotal()).toBe('$57');
+		expect(subtotal()).toBe('NZ$57');
 	});
 
 	it('greys out a sold-out dish and disables its + button', () => {
@@ -111,7 +111,7 @@ describe('OrderApp saved cart', () => {
 		localStorage.setItem(CART_KEY, JSON.stringify([{ kind: 'item', id: 99, quantity: 2 }, { kind: 'item', id: 3, quantity: 1 }]));
 		render(<OrderApp {...props()} />);
 		await waitFor(() => expect(within(summary()).getByText('Beef Samsa')).toBeTruthy());
-		expect(subtotal()).toBe('$7');
+		expect(subtotal()).toBe('NZ$7');
 		expect(screen.queryByText(/was removed from your order/)).toBeNull();
 	});
 
@@ -119,7 +119,7 @@ describe('OrderApp saved cart', () => {
 		localStorage.setItem(CART_KEY, JSON.stringify([{ kind: 'item', id: 5, quantity: 2 }]));
 		render(<OrderApp {...props()} />);
 		expect(await screen.findByText('Spinach & Cheese Samsa is sold out today and was removed from your order.')).toBeTruthy();
-		expect(subtotal()).toBe('$0');
+		expect(subtotal()).toBe('NZ$0');
 	});
 
 	it('saves the cart as the customer changes it', () => {
@@ -199,8 +199,8 @@ describe('OrderApp request', () => {
 
 		expect(await screen.findByText(/GB-0042/)).toBeTruthy();
 		expect(screen.getByText('Thank you, Aziza. We have received your order request.')).toBeTruthy();
-		expect(screen.getByText('2 × $8')).toBeTruthy();
-		expect(screen.getAllByText('$16').length).toBeGreaterThan(0);
+		expect(screen.getByText('2 × NZ$8')).toBeTruthy();
+		expect(screen.getAllByText('NZ$16').length).toBeGreaterThan(0);
 		expect(screen.getByText(ORDER_NOT_CONFIRMED_INTRO)).toBeTruthy();
 		expect(screen.getByText(ORDER_COOK_AFTER_PAYMENT)).toBeTruthy();
 		expect(screen.getByText('Collection · Thu 14 Jan 2027 at 12:30')).toBeTruthy();
@@ -218,7 +218,7 @@ describe('OrderApp request', () => {
 			json(400, {
 				errors: {
 					'customer.phone': 'Please enter a phone number (7 to 20 digits, spaces or +).',
-					lines: 'Orders of separate dishes need to be at least $50. Add more, or choose a family package.',
+					lines: 'Orders of separate dishes need to be at least NZ$50. Add more, or choose a family package.',
 				},
 			}),
 		);
@@ -231,7 +231,7 @@ describe('OrderApp request', () => {
 		const phone = screen.getByLabelText('Phone');
 		expect(phone.getAttribute('aria-invalid')).toBe('true');
 		expect(phone.getAttribute('aria-describedby')).toBe(phoneError.id);
-		expect(within(screen.getByRole('alert')).getByText(/Orders of separate dishes need to be at least \$50/)).toBeTruthy();
+		expect(within(screen.getByRole('alert')).getByText(/Orders of separate dishes need to be at least NZ\$50/)).toBeTruthy();
 		expect(within(summary()).getByText('Beef Samsa')).toBeTruthy();
 		expect(JSON.parse(localStorage.getItem(CART_KEY) ?? '[]')).toEqual([{ kind: 'item', id: 3, quantity: 1 }]);
 	});

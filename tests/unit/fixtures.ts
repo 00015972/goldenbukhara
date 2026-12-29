@@ -1,6 +1,6 @@
 import type { Catalog } from '../../src/lib/pricing';
 
-/** A small catalog: Beef Samsa (id 3, $7) and Bukharian Plov Feast (id 1, $57 for 3, $95 for 5). */
+/** A small catalog: Beef Samsa (id 3, NZ$7) and Bukharian Plov Feast (id 1, NZ$57 for 3, NZ$95 for 5). */
 export function catalogFixture(): Catalog {
 	return {
 		items: [

@@ -34,7 +34,7 @@ const C = {
 	fieldError: 'margin:0;color:#8A1F1A;font-weight:700;font-size:14.5px',
 	roundBtn: 'width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;padding:0',
 	smallBtn: 'width:44px;height:44px;border-radius:50%;border:1.5px solid #2E1C14;background:#FFFFFF;color:#2E1C14;display:flex;align-items:center;justify-content:center;padding:0',
-	pkgBtn: 'min-height:48px;padding:0 18px;border-radius:999px;border:0;background:#F7C766;color:#2E1C14;font-weight:700;font-size:15px',
+	pkgBtn: 'min-height:48px;padding:0 14px;border-radius:999px;border:0;background:#F7C766;color:#2E1C14;font-weight:700;font-size:15px',
 };
 
 const Minus = ({ size = 18 }: { size?: number }) => (
@@ -226,7 +226,7 @@ function OrderForm({ catalog, settings, packagesNote, turnstileSiteKey, minDate,
 							))}
 						</div>
 						<div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding-top:16px">
-							<span style="font-weight:700;font-size:17px">Subtotal (NZD)</span>
+							<span style="font-weight:700;font-size:17px">Subtotal</span>
 							<span id="sum-total" style="font-family:'Playfair Display',serif;font-weight:800;font-size:32px">
 								{formatNzd(subtotalCents)}
 							</span>
@@ -495,7 +495,7 @@ function SummaryLine({ line, onChange }: { line: PricedLine; onChange: (delta: n
 					<Plus size={16} />
 				</button>
 			</div>
-			<span style="font-weight:700;font-size:16px;min-width:52px;text-align:right">{formatNzd(line.lineTotalCents)}</span>
+			<span style="flex:none;font-weight:700;font-size:16px;min-width:52px;text-align:right">{formatNzd(line.lineTotalCents)}</span>
 		</div>
 	);
 }

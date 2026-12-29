@@ -9,7 +9,7 @@ export function fulfilmentLine(order: Pick<OrderWithLines, 'fulfilment' | 'prefe
 	return describeFulfilment(order.fulfilment, order.preferredDate, order.preferredTime);
 }
 
-/** `2 × Beef Samsa ($7) = $14` */
+/** `2 × Beef Samsa (NZ$7) = NZ$14` */
 export function lineText(line: Pick<OrderLine, 'quantity' | 'nameSnapshot' | 'unitPriceCents' | 'lineTotalCents'>): string {
 	return `${line.quantity} × ${line.nameSnapshot} (${formatNzd(line.unitPriceCents)}) = ${formatNzd(line.lineTotalCents)}`;
 }

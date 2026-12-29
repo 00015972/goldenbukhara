@@ -20,7 +20,7 @@ async function requestOrder(page: Page): Promise<string> {
 	// The innermost block holding both the package's heading and its buttons is that package's row.
 	const plovFeast = page.locator('div', { has: page.getByRole('heading', { name: 'Bukharian Plov Feast', exact: true }) }).filter({ has: addFor5 }).last();
 	await plovFeast.getByRole('button', { name: /^Add for 5/ }).click();
-	await expect(page.locator('#sum-total')).toHaveText('$109');
+	await expect(page.locator('#sum-total')).toHaveText('NZ$109');
 
 	await page.locator('#o-name').fill('Aziza Karimova');
 	await page.locator('#o-phone').fill('021 123 4567');
