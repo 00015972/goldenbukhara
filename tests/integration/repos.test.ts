@@ -123,6 +123,17 @@ describe('orders', () => {
 		expect(saved?.alertError).toBeNull();
 	});
 
+	it('clears an alert error only when that same alert is sent', async () => {
+		const a = await insertOrder(db, newOrder(), lines);
+		await markAlert(db, a.id, 'telegram', true);
+		await markAlert(db, a.id, 'email', false, 'HTTP 500');
+		await markAlert(db, a.id, 'telegram', true);
+		expect((await getOrderByNumber(db, a.number))?.alertError).toBe('email: HTTP 500');
+
+		await markAlert(db, a.id, 'email', true);
+		expect((await getOrderByNumber(db, a.number))?.alertError).toBeNull();
+	});
+
 	it('deletes orders older than a date with their lines', async () => {
 		const old = await insertOrder(db, newOrder(), lines);
 		await env.DB.prepare("UPDATE orders SET created_at = '2020-01-01T00:00:00.000Z' WHERE id = ?").bind(old.id).run();
